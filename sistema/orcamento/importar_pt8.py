@@ -1,4 +1,4 @@
-"""Importa o caso real do Parecer Técnico 8 (transcrito em fase0/sejc/pt8_dados.json) para o modelo do sistema."""
+"""Importa o caso real do Parecer Técnico 8 (transcrito em tests/dados/pt8_dados.json) para o modelo do sistema."""
 import json
 from .modelo import Projeto, Config, RubricaRH, RubricaMaterial, PesquisaSalarial, Fonte, Subitem, Evidencia
 

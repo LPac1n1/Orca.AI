@@ -10,7 +10,7 @@ from orcamento.exportar import exportar
 from orcamento.modelo import RubricaRH
 
 pycel = pytest.importorskip('pycel')
-DADOS = os.path.join(os.path.dirname(__file__), '..', '..', 'fase0', 'sejc', 'pt8_dados.json')
+DADOS = os.path.join(os.path.dirname(__file__), 'dados', 'pt8_dados.json')
 
 
 def test_formulas_do_excel_batem_com_o_sistema(tmp_path):

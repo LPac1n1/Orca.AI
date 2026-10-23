@@ -98,7 +98,7 @@ def _na_tomada(monkeypatch):
     monkeypatch.setattr(tarefas, 'na_bateria', lambda: None)
 
 
-PT8 = os.path.join(os.path.dirname(__file__), '..', '..', 'fase0', 'sejc', 'pt8_dados.json')
+PT8 = os.path.join(os.path.dirname(__file__), 'dados', 'pt8_dados.json')
 
 
 def registrar_exemplo(appmod):

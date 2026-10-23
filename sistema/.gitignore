@@ -1,0 +1,11 @@
+# O repositório guarda SÓ esta pasta: o código do sistema, as telas, os testes e os manuais.
+
+# Dados dos projetos, banco de vagas, comprovantes em PDF e banco de dados: nunca vão para o repositório.
+/dados/
+
+# Temporários.
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+*.tmp

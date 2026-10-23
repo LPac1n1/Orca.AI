@@ -23,7 +23,7 @@ CASOS = [('15. Limpeza', 'Limpeza + utensílios', ['Carrefour', 'Tenda', 'Atacad
 @pytest.mark.skipif(not os.path.isdir(BASE), reason='docs-base não disponível')
 @pytest.mark.parametrize('pasta,rubrica,lojas', CASOS)
 def test_le_carrinhos_reais(pasta, rubrica, lojas):
-    p = carregar(os.path.join(RAIZ, 'fase0', 'sejc', 'pt8_dados.json'))
+    p = carregar(os.path.join(AQUI, 'dados', 'pt8_dados.json'))
     rub = next(r for r in p.rubricas if isinstance(r, RubricaMaterial) and r.descricao == rubrica)
     for s in rub.subitens:
         s.palavras = PALAVRAS[s.descricao]

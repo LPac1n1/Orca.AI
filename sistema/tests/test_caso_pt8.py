@@ -10,7 +10,7 @@ from orcamento.otimizador import otimizar
 from orcamento.regras import cnpj_formatar
 
 AQUI = os.path.dirname(__file__)
-DADOS = os.path.join(AQUI, '..', '..', 'fase0', 'sejc', 'pt8_dados.json')
+DADOS = os.path.join(AQUI, 'dados', 'pt8_dados.json')
 APONTADOS_PT8 = {'Folha sulfite 500 Folhas', 'Grampo 5000 Unidades', 'Lápis preto 4 Unidades', 'Suco de uva 1L', 'Café 500g',
                  'Café solúvel 100g', 'Pão de forma Integral 400g', 'Bisnaguinha 300g', 'Manteiga com sal 1Kg',
                  'Geleia de morango 320g', 'Maionese 250g', 'Sardinha com tomate 125g', 'Água sanitária 5L', 'Desinfetante 5L'}
