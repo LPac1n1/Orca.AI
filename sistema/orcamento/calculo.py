@@ -121,7 +121,7 @@ class Alerta:
 
 
 # a gravidade mais forte que cada regra do catálogo gera na verificação (as que não estão aqui valem na pesquisa e no cálculo, sem gerar ponto)
-GRAVIDADE_PADRAO = {'D09': 'atencao', 'R01': 'erro', 'R02': 'erro', 'R03': 'atencao', 'R04': 'atencao', 'R05': 'erro', 'R06': 'erro', 'R07': 'erro', 'R08': 'erro',
+GRAVIDADE_PADRAO = {'D09': 'atencao', 'R18': 'erro', 'R20': 'atencao', 'R01': 'erro', 'R02': 'erro', 'R03': 'atencao', 'R04': 'atencao', 'R05': 'erro', 'R06': 'erro', 'R07': 'erro', 'R08': 'erro',
                     'R09': 'erro', 'R10': 'erro', 'R11': 'erro', 'R16': 'erro', 'S01': 'atencao', 'S02': 'info', 'S03': 'info', 'S04': 'atencao', 'S05': 'erro', 'S10': 'atencao', 'S11': 'erro', 'S12': 'erro',
                     'S06': 'atencao', 'S07': 'erro', 'S08': 'erro', 'S09': 'atencao'}
 
@@ -160,6 +160,30 @@ def verificar(p: Projeto, cnpj_status: dict | None = None, hoje: dt.date | None 
         else:
             A.append(Alerta('R06', 'atencao', rot, f'{f.nome}: sem data da pesquisa'))
 
+    def checa_comprovante(f, rot, k):
+        """R18 e R20: o comprovante no formato que a SEJC aceita (diligência de 26/11/2026) e, em marketplace, a loja que vende."""
+        from . import comprovantes as C
+        ev, quem = f.evidencia, f'pesquisa {k + 1} ({f.nome or "empresa não informada"})'
+        if not ev or not ev.arquivo:
+            return
+        if ev.origem != 'pdf' and C.formato_antigo(ev.arquivo):
+            A.append(Alerta('R18', 'erro', rot, f'{quem}: o comprovante guardado é do formato que a SEJC recusou (faixa por cima da página e só as '
+                            'primeiras páginas). Use "Guardar de novo os comprovantes", na tela do projeto: a página sai inteira, como o navegador '
+                            'imprime, com o site, a data e o horário'))
+        elif ev.origem == 'pdf' and C.parece_imagem(ev.arquivo):
+            A.append(Alerta('R18', 'atencao', rot, f'{quem}: o PDF anexado não tem texto — parece uma captura de tela. A SEJC só aceita a página em PDF '
+                            '("Imprimir" → "Salvar como PDF" no navegador), com o site, a data e o horário'))
+        if C.eh_marketplace(ev.url):
+            vendedor = C.vendedor_no_comprovante(ev.arquivo)
+            if vendedor and f.nome and not C.mesmo_vendedor(vendedor, f.nome) and not C.mesmo_vendedor(vendedor, C.nome_fantasia(f.cnpj)):
+                # o nome comercial da loja pode não lembrar a razão social: fica "para revisar", não bloqueia
+                A.append(Alerta('R20', 'atencao', rot, f'{quem}: o comprovante diz que quem vende é "{vendedor}", e a grade está com "{f.nome}". Confira '
+                                'se é a mesma empresa (nome comercial e razão social): em plataforma com várias lojas, vão para a grade o nome e o CNPJ da '
+                                'loja que vende e entrega'))
+            elif not vendedor and C.texto(ev.arquivo).strip():
+                A.append(Alerta('R20', 'atencao', rot, f'{quem}: o comprovante é de uma plataforma com várias lojas e não mostra quem vende e entrega o '
+                                'produto. A SEJC pede que apareça, e o nome e o CNPJ da grade são os dessa loja'))
+
     for r in p.rubricas:
         if isinstance(r, RubricaRH):
             rot = f'Item {r.item} – {r.cargo}'
@@ -191,6 +215,7 @@ def verificar(p: Projeto, cnpj_status: dict | None = None, hoje: dt.date | None 
                     A.append(Alerta('S09', 'info', rot, f'o valor no plano ({brl(r.valor_mensal_plano)}, {r.horas_mes} h) está a {brl(abs(r.valor_mensal_plano - r.faixa_pretendida))} '
                                     f'da faixa pretendida ({brl(r.faixa_pretendida)}): as horas foram mudadas à mão ou pelo "Fechar no teto"'))
             for k, q in enumerate(r.pesquisas):
+                checa_comprovante(q, rot, k)
                 if q.evidencia and q.evidencia.arquivo and q.evidencia.origem != 'pdf' and pagina_errada(q.evidencia.arquivo):
                     A.append(Alerta('S07', 'erro', rot, f'pesquisa {k + 1} ({q.nome or "empresa não informada"}): o PDF guardado não é a página da vaga — '
                                     f'{pagina_errada(q.evidencia.arquivo)}. Use "Buscar outra vaga para esta pesquisa"'))
@@ -210,8 +235,9 @@ def verificar(p: Projeto, cnpj_status: dict | None = None, hoje: dt.date | None 
             if usa_fontes_da_rubrica:
                 if len(r.fontes) != 3:
                     A.append(Alerta('R01', 'erro', rot, f'{len(r.fontes)} fonte(s); são necessárias 3'))
-                for f in r.fontes:
+                for k, f in enumerate(r.fontes):
                     checa_fonte(f, rot)
+                    checa_comprovante(f, rot, k)
             for sid, fs in r.fontes_por_subitem.items():
                 for f in fs:
                     checa_fonte(Fonte(**{k: v for k, v in f.items() if k in Fonte.model_fields}) if isinstance(f, dict) else f, f'{rot} / {sid}')
@@ -224,8 +250,9 @@ def verificar(p: Projeto, cnpj_status: dict | None = None, hoje: dt.date | None 
                     A.append(Alerta('S08', 'erro', rs, f'item {n_sub + 1} da rubrica: é o mesmo produto do item {repetidos[n_sub] + 1} '
                                     f'({r.subitens[repetidos[n_sub]].descricao}). Use "Pesquisar de novo só este item": o sistema não repete mais um item da rubrica'))
                 if len(s.fontes) == 3:  # orçamento POR ITEM: as 3 lojas do próprio subitem
-                    for f in s.fontes:
+                    for k, f in enumerate(s.fontes):
                         checa_fonte(f, rs)
+                        checa_comprovante(f, rs, k)
                     chaves = [cnpj_formatar(f.cnpj)[:10] or norm(f.nome) for f in s.fontes]  # raiz do CNPJ: filiais da mesma empresa contam como uma só
                     chaves = [c for c in chaves if c]   # pesquisa ainda em branco não é "a mesma empresa" de outra em branco
                     if len(set(chaves)) < len(chaves):

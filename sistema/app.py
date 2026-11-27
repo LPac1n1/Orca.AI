@@ -470,7 +470,12 @@ def projeto(request: Request, pid: int, msg: str = ''):
     if p is None:
         return HTMLResponse('Projeto não encontrado. <a href="/">Voltar</a>', status_code=404)
     ctx = contexto(p, pid, v)
-    return tpl.TemplateResponse(request, 'projeto.html', dict(ctx, msg=msg, guia=guia_do_projeto(p, ctx['res']), n_cnpjs=len(usos_cnpj(p))))
+    try:   # comprovantes no formato que a SEJC recusou (diligência de 26/11/2026): a tela oferece guardar todos de novo
+        n_antigos = len(servico.comprovantes_a_refazer(p))
+    except Exception:
+        n_antigos = 0
+    return tpl.TemplateResponse(request, 'projeto.html', dict(ctx, msg=msg, guia=guia_do_projeto(p, ctx['res']), n_cnpjs=len(usos_cnpj(p)),
+                                                             n_antigos=n_antigos))
 
 
 @app.post('/p/{pid}/remover')
@@ -908,6 +913,14 @@ async def rh_salvar(request: Request, pid: int, item: int):
             tid = tarefas.iniciar('vagas', f'Guardar de novo a página da vaga (pesquisa {k + 1}): {r.cargo}', lambda ctx: servico.recapturar_vaga(pid, item, k, ctx), pid)
         return RedirectResponse(f'/tarefa/{tid}', status_code=303)
     return voltar_ao_projeto(pid, f'Item {item} ({r.cargo}): {msg}', f'item{item}')
+
+
+@app.post('/p/{pid}/comprovantes/refazer')
+def comprovantes_refazer(pid: int):
+    """Guarda de novo, no formato do navegador, os comprovantes que o sistema guardou no formato antigo (diligência da SEJC de 26/11/2026)."""
+    tid = tarefas.iniciar('comprovantes', 'Guardar de novo os comprovantes no formato do navegador',
+                          lambda ctx: servico.guardar_de_novo_os_comprovantes(pid, ctx), pid)
+    return RedirectResponse(f'/tarefa/{tid}', status_code=303)
 
 
 @app.post('/p/{pid}/rh/{item}/vagas')

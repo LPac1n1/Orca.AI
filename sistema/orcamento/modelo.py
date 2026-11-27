@@ -127,6 +127,29 @@ def descricao_completa(s: Subitem) -> str:
     return _juntar(s.descricao, s.marca, s.especificacao)
 
 
+def descricao_generica(s: Subitem) -> str:
+    """Descrição que vai para os documentos do órgão (Grade Comparativa e Plano de Aplicação): o produto, o tipo e a medida, SEM a marca do
+    fabricante. Diligência da SEJC de 26/11/2026: "Reapresentar somente o produto, tipo, quantidade, valor unitário" e, na grade, "apenas a
+    descrição genérica do produto e o quantitativo, sem indicação da marca. Exemplo: Sabão em Pó - 1,6kg". Saem a marca do item (a pedida e
+    a da troca), a dos produtos achados nas lojas e qualquer marca conhecida escrita na descrição. A marca continua valendo DENTRO do sistema:
+    é ela que garante o mesmo produto nas 3 lojas."""
+    from .produtos import texto as T
+    base = s.descricao if s.nivel and s.especificacao_original is None else _juntar(s.descricao, s.especificacao)
+    marcas = [m for m in (s.marca, s.marca_original) if m]
+    marcas += [m for t in (s.produtos or []) if t for m in T.marcas_no_texto(t) if m not in T.AMBIGUAS]
+    for m in sorted(set(marcas), key=len, reverse=True):
+        novo, achou = T.tirar_marca(base, m)
+        if achou and novo:
+            base = novo
+    m = T.marca_conhecida(base)
+    while m:
+        novo, achou = T.tirar_marca(base, m)
+        if not (achou and novo):
+            break
+        base, m = novo, T.marca_conhecida(novo)
+    return base
+
+
 def fontes_do_subitem(r: 'RubricaMaterial', s: Subitem) -> List[Fonte]:
     """As 3 fontes que valem para o subitem: as dele (por item), a exceção antiga (fontes_por_subitem) ou as da rubrica."""
     if len(s.fontes) == 3:

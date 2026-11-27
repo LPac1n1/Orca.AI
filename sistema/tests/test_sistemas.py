@@ -174,7 +174,7 @@ def paginas(monkeypatch):
     from orcamento import cnpj_base
     from orcamento.produtos import evidencia as EV
 
-    async def pagina(br, url, faixa, preco=None, completa=False):
+    async def pagina(br, url, faixa=None, preco=None, completa=False):
         assert completa                                                  # página inteira: tabelas que só carregam ao rolar
         return _pdf(PAGINAS[url]), dict(capturado_em='2026-10-01T10:00:00-03:00', problema=None, texto=PAGINAS[url])
     monkeypatch.setattr(EV, 'pagina', pagina)

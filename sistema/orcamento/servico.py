@@ -411,7 +411,7 @@ async def pesquisar_sistema(pid, item, ctx, somente_k=None):
                 if base is not None and base.get('situacao') not in (None, 'ATIVA'):
                     ctx.aviso(f'{f["nome"]}: CNPJ {f["cnpj"]} não está ATIVO na base da Receita; fica de fora.'); continue
                 try:
-                    pdf, info = await asyncio.wait_for(EV.pagina(br, f['precos'], f'PESQUISA DE PREÇO | {f["nome"]} ({f["razao"]}) | planos', completa=True), 240)
+                    pdf, info = await asyncio.wait_for(EV.pagina(br, f['precos'], completa=True), 240)
                 except asyncio.TimeoutError:
                     ctx.fonte(f['nome'], 'falhou', 'a página de preços não respondeu a tempo'); continue
                 pl = S.planos(info['texto'], a_partir=False)
@@ -1472,9 +1472,8 @@ async def _recapturar(br, p, pid, r, s, k, ctx):
         v = res.get((loja, x['url'])) or dict(ev=None, preco=None, problema='a loja não devolveu o comprovante')
         ev, novo_preco, problema = v['ev'], v['preco'], v['problema']
     else:                                           # sistema, serviço ou link digitado: a página do link
-        faixa = f'PESQUISA DE PREÇO | {onde} | ' + ('planos' if tipo == 'sistema' else pedido)
         try:
-            pdf, info = await asyncio.wait_for(EV.pagina(br, url, faixa, preco=preco, completa=(tipo == 'sistema')), 300)
+            pdf, info = await asyncio.wait_for(EV.pagina(br, url, preco=preco, completa=(tipo == 'sistema')), 300)
         except asyncio.TimeoutError:
             pdf, info = None, dict(problema='a página não respondeu a tempo', capturado_em=db.agora())
         problema = info.get('problema') or (None if pdf else 'a página não pôde ser guardada')
@@ -1528,6 +1527,90 @@ async def recapturar_pesquisa(pid, item, i, k, ctx):
     v = db.salvar(pid, p, autor='sistema (pesquisa automática)', tarefa=ctx.id,
                   motivo=f'item {item}: comprovante da pesquisa {k + 1} de "{pedido_do_subitem(s)}" guardado de novo ({f.plataforma or f.nome})')
     return dict(versao=v, ir_para=volta)
+
+
+def comprovantes_a_refazer(p, so_antigos=True):
+    """As pesquisas cujo comprovante o SISTEMA guardou no formato que a SEJC recusou (diligência de 26/11/2026: faixa por cima da página,
+    só as primeiras páginas) — ou todas as guardadas pelo sistema, com so_antigos=False. [(item, None, k)] para vagas e [(item, i, k)] para
+    itens. As que a OSC anexou e as sem link ficam de fora (o sistema nunca troca um PDF anexado)."""
+    from . import comprovantes as C
+
+    def precisa(f):
+        ev = f.evidencia
+        return bool(ev and ev.arquivo and ev.url and ev.origem != 'pdf' and (not so_antigos or C.formato_antigo(ev.arquivo)))
+    out = []
+    for r in p.rubricas:
+        if isinstance(r, RubricaRH):
+            out += [(r.item, None, k) for k, q in enumerate(r.pesquisas) if precisa(q)]
+        else:
+            for i, s in enumerate(r.subitens):
+                if len(s.fontes) == 3:
+                    out += [(r.item, i, k) for k, f in enumerate(s.fontes) if precisa(f)]
+    return out
+
+
+async def guardar_de_novo_os_comprovantes(pid, ctx, so_antigos=True):
+    """Diligência da SEJC (26/11/2026): os comprovantes guardados no formato antigo (faixa por cima da página, só as primeiras páginas)
+    não valem. Guarda de novo cada um, na MESMA loja ou no mesmo anúncio, no formato do navegador (a página inteira, com o site, a data e o
+    horário): vagas, produtos e sistemas. O comprovante antigo só é trocado se o novo servir; se a loja mostra outro preço hoje (ou a vaga,
+    outro salário), vale o do comprovante novo, e o valor do plano e o do cargo são refeitos. Ao fim, a grade, o Plano de Aplicação e o
+    cronograma saem com os valores novos (é o que a SEJC pede depois de atualizar as pesquisas)."""
+    from playwright.async_api import async_playwright
+    from .calculo import mensal_maximo_rh, nivelar_pela_faixa
+    p, _ = db.carregar(pid)
+    lista = comprovantes_a_refazer(p, so_antigos)
+    if not lista:
+        ctx.aviso('Nenhum comprovante a refazer: os comprovantes guardados pelo sistema já estão no formato do navegador.')
+        return dict(versao=None, ir_para=f'/p/{pid}')
+    feitos, falhas, precos, cargos = [], [], [], set()
+    try:
+        async with async_playwright() as pw:
+            br = await pw.chromium.launch()
+            try:
+                for n, (item, i, k) in enumerate(lista):
+                    r = _rubrica(p, item)
+                    if i is None:
+                        q = r.pesquisas[k]
+                        onde = f'item {item} ({r.cargo}), pesquisa {k + 1} ({q.nome})'
+                        ctx.progresso(100 * n / len(lista), f'Comprovante {n + 1} de {len(lista)}: vaga de {q.nome}')
+                        antes = q.valor if q.valor is not None else q.faixa_min
+                        ok, msg = await _recapturar_vaga(pid, r, k)
+                        depois = q.valor if q.valor is not None else q.faixa_min
+                        if ok:
+                            cargos.add(item)
+                            if antes != depois:
+                                precos.append(f'{onde}: o salário na página agora é {_reais(depois)} (era {_reais(antes)})')
+                    else:
+                        s = r.subitens[i]
+                        onde = f'item {item}, {descricao_completa(s)}, pesquisa {k + 1} ({s.fontes[k].plataforma or s.fontes[k].nome})'
+                        ctx.progresso(100 * n / len(lista), f'Comprovante {n + 1} de {len(lista)}: {descricao_completa(s)}')
+                        ok, msg = await _recapturar(br, p, pid, r, s, k, ctx)
+                        if ok and 'O preço mudou' in msg:
+                            precos.append(f'{onde}: {msg.split("O preço mudou", 1)[1].strip().rstrip(".")}')
+                    (feitos if ok else falhas).append((item, i, k) if ok else f'{onde}: {msg}')
+            finally:
+                await br.close()
+    finally:
+        versao = None
+        if feitos:   # o que já foi refeito fica gravado, mesmo que a tarefa seja cancelada no meio
+            for item in cargos:
+                r = _rubrica(p, item)
+                maxm, _, _ = mensal_maximo_rh(r, p.config)
+                if not nivelar_pela_faixa(r, p.config) and maxm is not None:
+                    r.valor_mensal_plano = maxm
+                replicar_pesquisas(p, r)
+            versao = db.salvar(pid, p, autor='sistema (pesquisa automática)', tarefa=ctx.id,
+                               motivo=f'{len(feitos)} comprovante(s) guardado(s) de novo no formato do navegador (página inteira, com o site, a data e o horário)')
+    ctx.progresso(100, 'Concluído')
+    ctx.aviso(f'{len(feitos)} de {len(lista)} comprovante(s) guardado(s) de novo no formato do navegador: a página inteira, sem nada por cima, '
+              'com o site, a data e o horário da pesquisa.' + (' A grade, o Plano de Aplicação e os cronogramas já saem com os valores de hoje.' if feitos else ''))
+    if precos:
+        ctx.aviso(f'{len(precos)} valor(es) mudaram desde a pesquisa anterior (vale o do comprovante novo): ' + '; '.join(precos[:15])
+                  + ('…' if len(precos) > 15 else '') + '. Confira o total do plano e, se precisar, use "Simular o fechamento no teto".')
+    if falhas:
+        ctx.aviso(f'{len(falhas)} comprovante(s) não puderam ser refeitos e ficaram como estavam — abra cada um e use "Buscar outra vaga", '
+                  '"Outra loja" ou anexe o PDF: ' + '; '.join(falhas[:15]) + ('…' if len(falhas) > 15 else ''))
+    return dict(versao=versao, ir_para=f'/p/{pid}#verificacao')
 
 
 async def consertar_pendentes(pid, item, ctx):
@@ -1990,25 +2073,17 @@ async def outra_vaga(pid, item, k, ctx):
     return dict(versao=ver, ir_para=volta)
 
 
-async def recapturar_vaga(pid, item, k, ctx):
-    """Guarda de novo a página da vaga da pesquisa k (por exemplo, para sair sem o aviso de cookies por cima). Se o anúncio já foi
-    encerrado, a pesquisa fica como estava e o sistema avisa."""
+async def _recapturar_vaga(pid, r, k):
+    """Guarda de novo a página da vaga da pesquisa k do cargo r (que fica alterado). Devolve (ok, mensagem). Se o anúncio foi encerrado ou
+    a página não serve mais, a pesquisa fica como estava."""
     from . import vagas as V
-    p, _ = db.carregar(pid)
-    r = _rubrica(p, item)
     q = r.pesquisas[k]
     url = q.evidencia.url if q.evidencia else None
-    volta = f'/p/{pid}/rh/{item}#pesquisa{k}'
-    if not url:
-        raise ValueError('a pesquisa não tem o link da vaga: sem ele não dá para guardar a página de novo')
-    ctx.progresso(20, 'Abrindo a página da vaga')
     try:
         pdf, quando = await asyncio.wait_for(V.capturar(url, f'{r.cargo} | {q.nome} | {q.plataforma or ""}'), 150)
     except V.VagaEncerrada as e:
-        ctx.aviso(f'Pesquisa {k + 1} ({q.nome}): {e}. A página guardada antes continua valendo como comprovante da data da pesquisa; '
-                  f'se preferir, use "Buscar outra vaga para esta pesquisa".')
-        ctx.progresso(100, 'Concluído')
-        return dict(versao=None, ir_para=volta)
+        return False, (f'{e}. A página guardada antes continua valendo como comprovante da data da pesquisa; '
+                       f'se preferir, use "Buscar outra vaga para esta pesquisa".')
     problema = None
     if V.empresa_oculta(pdf):
         problema = V.MOTIVO_OCULTA + ' (entre na Catho pela tela do cargo)'
@@ -2020,13 +2095,30 @@ async def recapturar_vaga(pid, item, k, ctx):
             problema = 'o salário da pesquisa não aparece mais na página'
         elif isinstance(sal, tuple):
             q.faixa_min, q.faixa_max, q.valor = sal[0], sal[1], sal[0]
-    ctx.progresso(100, 'Concluído')
     if problema:
-        ctx.aviso(f'Pesquisa {k + 1} ({q.nome}): {problema}. A página guardada antes foi mantida.')
-        return dict(versao=None, ir_para=volta)
+        return False, f'{problema}. A página guardada antes foi mantida.'
     sha, rel = db.guardar_arquivo(pid, f"vaga_{q.plataforma or 'site'}_{re.sub(r'[^A-Za-z0-9]+', '_', q.nome)[:30]}.pdf", pdf)
     q.evidencia = Evidencia(url=url, arquivo=rel, sha256=sha, capturado_em=quando, origem='navegador')
     q.data_pesquisa = quando[:10]
+    return True, 'página guardada de novo.'
+
+
+async def recapturar_vaga(pid, item, k, ctx):
+    """Guarda de novo a página da vaga da pesquisa k (por exemplo, para sair sem o aviso de cookies por cima). Se o anúncio já foi
+    encerrado, a pesquisa fica como estava e o sistema avisa."""
+    p, _ = db.carregar(pid)
+    r = _rubrica(p, item)
+    q = r.pesquisas[k]
+    url = q.evidencia.url if q.evidencia else None
+    volta = f'/p/{pid}/rh/{item}#pesquisa{k}'
+    if not url:
+        raise ValueError('a pesquisa não tem o link da vaga: sem ele não dá para guardar a página de novo')
+    ctx.progresso(20, 'Abrindo a página da vaga')
+    ok, msg = await _recapturar_vaga(pid, r, k)
+    ctx.progresso(100, 'Concluído')
+    if not ok:
+        ctx.aviso(f'Pesquisa {k + 1} ({q.nome}): {msg}')
+        return dict(versao=None, ir_para=volta)
     outros = replicar_pesquisas(p, r)
     ver = db.salvar(pid, p, autor='sistema (vagas)', tarefa=ctx.id,
                     motivo=f'item {item}: página da vaga da pesquisa {k + 1} ({q.nome}) guardada de novo' + (f'; replicada para {outros}' if outros else ''))

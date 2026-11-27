@@ -21,6 +21,11 @@ REGRAS = {
     'R15': ('Vaga publicada por site agregador (não pela empresa recrutadora) não vale', 'regra da SEJC'),
     'R16': ('Descrição da rubrica igual à descrição das pesquisas', 'regra da SEJC'),
     'R17': ('Horas mensais inteiras (horas fracionadas geraram divergência de centavos)', 'regra da SEJC'),
+    'R18': ('Comprovante de pesquisa em PDF da página inteira, com o site, a data e o horário, sem nada por cima: capturas de tela (prints), '
+            'recortes e links não valem (Decreto Estadual nº 67.888/2023)', 'regra da SEJC'),
+    'R19': ('Na grade e no plano, a descrição do item é genérica: o produto, o tipo e a quantidade, sem a marca do fabricante', 'regra da SEJC'),
+    'R20': ('Em plataforma com várias lojas (marketplace), o comprovante mostra a loja que vende e entrega, e a grade usa o nome e o CNPJ dela',
+            'regra da SEJC'),
     'S01': ('O valor de cada item no plano deve ser o menor dos 3 preços ou a média dos 3 (modo "valores defensáveis")', 'recomendação do sistema'),
     'S02': ('Item trocado por outro parecido ou relacionado à rubrica, com justificativa registrada', 'regra do sistema'),
     'S03': ('Mesmo produto nas 3 lojas confirmado pela descrição (sem código de barras em alguma loja)', 'regra do sistema'),

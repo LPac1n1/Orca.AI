@@ -252,6 +252,21 @@ def _tirar(texto, frase):
     return re.sub(r'(?:\s*[-–|,]\s*)+$|^(?:\s*[-–|,]\s*)+', '', novo).strip(), escrito
 
 
+def tirar_marca(texto, marca):
+    """Tira a marca do texto sem diferença de maiúsculas, acentos e APÓSTROFOS (Hellmann's = Hellmanns = Hellmann’s). Devolve (texto novo,
+    a marca como estava escrita) ou (texto, None)."""
+    letras = [c for c in sa(marca or '') if c.isalnum()]
+    base = sa(texto or '')
+    if not letras or len(base) != len(texto or ''):
+        return texto, None
+    m = re.search(r'(?<![a-z0-9])' + r"[\s'’`´-]?".join(re.escape(c) for c in letras) + r"(?:['’`´]s)?(?![a-z0-9])", base)
+    if not m:
+        return texto, None
+    escrito = texto[m.start():m.end()]
+    novo = re.sub(r'\s+', ' ', texto[:m.start()] + ' ' + texto[m.end():]).strip()
+    return re.sub(r'(?:\s*[-–|,]\s*)+$|^(?:\s*[-–|,]\s*)+', '', novo).strip(), escrito
+
+
 def marca_conhecida(desc):
     """A marca conhecida (e que não é palavra comum) escrita dentro de uma descrição, ou None."""
     achadas = [m for m in marcas_no_texto(desc) if m not in AMBIGUAS]

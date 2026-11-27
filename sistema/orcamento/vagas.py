@@ -702,10 +702,11 @@ return fora;}"""
 
 
 async def capturar_no_contexto(c, url, rotulo, empresa=None):
-    """PDF da página da vaga, num contexto de navegador já aberto, com faixa de identificação (data/hora + URL). Devolve (bytes, capturado_em).
+    """PDF da página da vaga, num contexto de navegador já aberto: a página inteira, como o navegador imprime, com a data, o horário e o
+    endereço no cabeçalho e no rodapé da folha (evidencia.imprimir; diligência da SEJC de 26/11/2026). Devolve (bytes, capturado_em).
     A página é guardada como aparece na tela, sem os avisos sobrepostos (cookies, propaganda: são só ocultados, nada é clicado), e só
     vale se for a do anúncio: se o site redirecionar para a busca ou mostrar a lista de vagas, levanta VagaEncerrada."""
-    from .produtos.evidencia import limpar, FAIXA
+    from .produtos.evidencia import limpar, imprimir
     p = await c.new_page()
     try:
         await asyncio.wait_for(p.goto(url, timeout=60000, wait_until='domcontentloaded'), 70); await p.wait_for_timeout(3500)
@@ -721,14 +722,13 @@ async def capturar_no_contexto(c, url, rotulo, empresa=None):
         except Exception:
             pass
         await limpar(p)
-        await p.evaluate(FAIXA, f'PESQUISA SALARIAL | {rotulo} | capturado em {agora} | {url}')
         await p.wait_for_timeout(700)
         await limpar(p)   # aviso que aparece com atraso
         try:
             await p.evaluate(SEM_PROPAGANDA)
         except Exception:
             pass
-        return await p.pdf(print_background=True, page_ranges='1-2'), agora
+        return await imprimir(p, agora), agora
     finally:
         await p.close()
 

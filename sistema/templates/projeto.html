@@ -39,6 +39,13 @@ Pode levar de 30 minutos a algumas horas. O andamento aparece na tela e você po
             <button class="btn {{ 'btn--primario' if x.atual else 'btn--secundario' }}" {% if not cargos and not materiais %}disabled data-desabilitado{% endif %}>{{ icone('busca') }}Pesquisar tudo automaticamente</button></form>
           {% if cargos or materiais %}<a class="btn btn--texto" href="/p/{{ pid }}/zerar-pesquisas" title="Apaga as vagas e os preços já pesquisados e pesquisa tudo de novo, com os mesmos itens. Você vê o que vai sair antes de confirmar.">{{ icone('desfazer') }}Apagar as pesquisas e refazer do zero</a>{% endif %}
           {{ ajuda('Pesquisar tudo', 'Para cada cargo: 3 vagas de empresas diferentes e com CNPJ ativo, primeiro com o título exato e, se faltar, com os títulos similares aceitos na tela do cargo. Para cada item: o mesmo produto em 3 lojas de empresas diferentes, as mais baratas. Sistemas: pelas ferramentas de referência. Cada pesquisa fica com o comprovante em PDF.') }}
+          {% if n_antigos %}<form method="post" action="/p/{{ pid }}/comprovantes/refazer" data-confirmar="Guardar de novo {{ n_antigos }} comprovante(s)?"
+                data-confirmar-texto="A Secretaria não aceita mais os comprovantes no formato antigo (faixa amarela por cima da página e só as primeiras páginas). O sistema abre de novo cada página — a mesma loja, o mesmo produto, a mesma vaga — e guarda a página inteira, como o navegador imprime, com o site, a data e o horário.
+
+Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o cronograma acompanham. Pode levar de 20 minutos a uma hora."
+                data-confirmar-botao="Guardar de novo">
+            <button class="btn btn--primario">{{ icone('pdf') }}Guardar de novo os comprovantes ({{ n_antigos }})</button></form>
+          <p class="texto-apoio">{{ n_antigos }} comprovante(s) estão no formato que a Secretaria não aceita mais (faixa por cima da página e página cortada).</p>{% endif %}
         {% elif x.chave == 'cnpjs' %}
           <form method="post" action="/p/{{ pid }}/cnpj"><button class="btn btn--secundario" data-aguarde="Consultando…">Consultar a situação dos CNPJs</button></form>
           <a class="btn btn--secundario" href="/p/{{ pid }}/cnpjs">Comprovantes oficiais da Receita</a>

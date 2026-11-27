@@ -5,7 +5,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from .modelo import Projeto, RubricaRH, RubricaMaterial, fontes_do_subitem, descricao_completa
+from .modelo import Projeto, RubricaRH, RubricaMaterial, fontes_do_subitem, descricao_generica
 from .calculo import media_rh, media_subitem, mensal_maximo_rh, valores_pesquisa, total_projeto
 from .regras import REGRAS, divisor_horas, valor_hora, brl, cnpj_formatar, enquadrar
 from .cnpj import URL_COMPROVANTE
@@ -63,7 +63,7 @@ def grade(wb, p: Projeto):
         else:
             cab = lin; lin += 1; primeira = lin
             for s in r.subitens:
-                _cel(ws, f'B{lin}', descricao_completa(s), wrap=True); _cel(ws, f'C{lin}', s.qtd)
+                _cel(ws, f'B{lin}', descricao_generica(s), wrap=True); _cel(ws, f'C{lin}', s.qtd)
                 fs = fontes_do_subitem(r, s)
                 for k, col in enumerate(('D', 'G', 'J')):
                     tot = get_column_letter(ws[col + '1'].column + 1); forn = get_column_letter(ws[col + '1'].column + 2)
@@ -107,7 +107,7 @@ def plano(wb, p: Projeto):
             cab = lin; lin += 1; primeira = lin
             for s in r.subitens:
                 v = (s.valor_plano or 0)
-                _cel(ws, f'B{lin}', f'{descricao_completa(s)} ({s.qtd} unidade{"s" if s.qtd > 1 else ""} x {brl(v).replace(" ", "")})', wrap=True)
+                _cel(ws, f'B{lin}', f'{descricao_generica(s)} ({s.qtd} unidade{"s" if s.qtd > 1 else ""} x {brl(v).replace(" ", "")})', wrap=True)
                 _cel(ws, f'C{lin}', f'={s.qtd}*{v / 100}', MOEDA); lin += 1
             _cel(ws, f'A{cab}', r.item, bold=True, fill=RUB); _cel(ws, f'B{cab}', r.descricao, bold=True, fill=RUB)
             _cel(ws, f'C{cab}', f'=SUM(C{primeira}:C{lin - 1})', MOEDA, bold=True, fill=RUB)
@@ -145,7 +145,7 @@ def memoria(wb, p: Projeto):
             for s in r.subitens:
                 m = media_subitem(s)
                 orig = 'média' if s.valor_plano == m else ('preço orçado (fonte %d)' % (s.precos.index(s.valor_plano) + 1) if s.valor_plano in s.precos else 'outro')
-                for i, v in enumerate([r.item, descricao_completa(s), ' | '.join(brl(x) for x in s.precos), (m or 0) / 100, '', '', '', '',
+                for i, v in enumerate([r.item, descricao_generica(s), ' | '.join(brl(x) for x in s.precos), (m or 0) / 100, '', '', '', '',
                                        (s.valor_plano or 0) / 100, r.meses, (s.valor_plano or 0) * s.qtd * r.meses / 100, orig], 1):
                     _cel(ws, f'{get_column_letter(i)}{lin}', v, MOEDA if i in (4, 9, 11) else None, wrap=i in (2, 3))
                 lin += 1

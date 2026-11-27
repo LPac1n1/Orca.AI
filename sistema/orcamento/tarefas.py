@@ -38,7 +38,7 @@ def _acordado(ligar):
         pass
 
 
-LONGAS = {'tudo', 'vagas', 'vagas_diaria', 'produtos', 'base_receita'}   # tarefas que podem levar de vários minutos a algumas horas
+LONGAS = {'tudo', 'vagas', 'vagas_diaria', 'produtos', 'base_receita', 'comprovantes'}   # tarefas que podem levar de vários minutos a algumas horas
 
 
 def na_bateria():

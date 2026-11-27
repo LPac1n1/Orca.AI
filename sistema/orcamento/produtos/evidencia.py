@@ -5,8 +5,9 @@
   Algumas lojas não juntam no mesmo carrinho produtos que saem de centros de distribuição diferentes (Atacadão:
   "maxNumberOfSellersReached"): o sistema divide em mais de um carrinho. Item indisponível mesmo sozinho = sem comprovante.
 - Tenda: carrinho real pelo navegador (CEP no campo lateral, produto adicionado pelo card da busca, quantidade digitada no carrinho).
-- Demais lojas: PDF da PÁGINA DO PRODUTO, com faixa de identificação (pesquisa de preço, item, quantidade, CEP, data/hora, endereço).
-  A SEJC aceita orçamento por página de produto.
+- Demais lojas: PDF da PÁGINA DO PRODUTO. A SEJC aceita orçamento por página de produto.
+Todo PDF é a página INTEIRA impressa como o navegador faz em "Imprimir → Salvar como PDF" (diligência da SEJC de 26/11/2026; Decreto
+Estadual nº 67.888/2023): nada por cima da página, e o site, a data e o horário da pesquisa no cabeçalho e no rodapé — ver `imprimir`.
 Todo comprovante é CONFERIDO antes de ser aceito: página de erro da loja, produto indisponível ou preço que não aparece na página
 = nova tentativa (até 3); se continuar, o comprovante volta com o problema descrito (e o sistema tenta outra loja com o mesmo produto).
 O frete nunca entra no plano (R14): vale o subtotal dos itens. Não se interage com avisos de cookies."""
@@ -74,12 +75,48 @@ return fora;}"""
 
 # A faixa de identificação no alto do PDF. Cada propriedade vai com !important: o estilo da própria loja pode valer para "o primeiro bloco da
 # página" e esticar a faixa até cobrir a página inteira (Americanas, 08/10/2026: a 1ª página do PDF saía toda amarela, com o produto por baixo).
-ESTILO_FAIXA = ('position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:auto!important;width:auto!important;height:auto!important;'
-                'min-height:0!important;max-height:none!important;margin:0!important;padding:5px!important;transform:none!important;display:block!important;'
-                'box-sizing:border-box!important;z-index:2147483647!important;background:#fff8c4!important;color:#111!important;font:12px monospace!important;'
-                'line-height:1.3!important;text-align:left!important;white-space:normal!important;opacity:1!important;border:0!important')
-FAIXA = ("(t)=>{const a=document.getElementById('faixa-orcamento');if(a)a.remove();const d=document.createElement('div');d.id='faixa-orcamento';"
-         "d.setAttribute('style','" + ESTILO_FAIXA + "');d.textContent=t;document.body.prepend(d)}")
+# Até 26/11/2026 o sistema punha no alto da página uma faixa amarela de identificação (pesquisa, loja, item, quantidade, CEP, data e endereço)
+# e guardava só as primeiras páginas. A SEJC recusou esses comprovantes (diligência de 26/11/2026): "sobreposição de conteúdo, consistindo em
+# recortes ou capturas de tela da página do site". Agora a página sai INTEIRA, sem nada por cima, como o navegador imprime — o site, a data e
+# o horário ficam no cabeçalho e no rodapé da folha, fora da página da loja (como o Chrome faz). FAIXAS_ANTIGAS reconhece os PDFs antigos.
+FAIXAS_ANTIGAS = re.compile(r'(?:PESQUISA DE PREÇO|SIMULAÇÃO DE COMPRA|PESQUISA SALARIAL) \|')
+_LINHA_DA_FOLHA = ('font-family:Arial,Helvetica,sans-serif;font-size:8px;color:#000;width:100%;padding:0 9mm;box-sizing:border-box;'
+                   'display:flex;justify-content:space-between;gap:12px;')
+RODAPE = (f'<div style="{_LINHA_DA_FOLHA}"><span class="url" style="flex:1;word-break:break-all"></span>'
+          '<span style="white-space:nowrap"><span class="pageNumber"></span>/<span class="totalPages"></span></span></div>')
+MARGENS = dict(top='14mm', bottom='14mm', left='9mm', right='9mm')
+ESCALA = 0.85   # folha deitada em 85%: a página da loja é montada com ~1.240 px de largura (o layout de computador)
+
+
+def data_e_hora(quando):
+    """'2026-11-27T10:03:12-03:00' → '27/11/2026, 10:03' — como o navegador escreve a data e o horário no cabeçalho da impressão."""
+    try:
+        d = dt.datetime.fromisoformat(quando)
+    except (TypeError, ValueError):
+        d = dt.datetime.now().astimezone()
+    return d.strftime('%d/%m/%Y, %H:%M')
+
+
+def cabecalho(quando):
+    """O cabeçalho da folha, como o do Chrome: a data e o horário da pesquisa à esquerda e o título da página no meio."""
+    return (f'<div style="{_LINHA_DA_FOLHA}"><span style="white-space:nowrap">{data_e_hora(quando)}</span>'
+            '<span class="title" style="flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></span>'
+            '<span style="width:40px"></span></div>')
+
+
+async def imprimir(p, quando):
+    """A página INTEIRA em PDF, como o navegador faz em "Imprimir → Salvar como PDF" (o que a SEJC sugere na diligência de 26/11/2026):
+    folha A4, nada por cima da página, e no cabeçalho a data e o horário da pesquisa, no rodapé o endereço do site e o número da folha —
+    o que o Decreto Estadual nº 67.888/2023 pede no comprovante (o site consultado, a data e o horário).
+    A página vai como aparece na TELA de um computador: folha DEITADA, em 85% (a página é montada com ~1.240 px de largura, o layout de
+    computador das lojas). Em pé, com a largura de uma folha A4 (~730 px), várias lojas passam para o layout estreito e abrem o menu de
+    categorias por cima do nome e do preço do produto — a mesma sobreposição que a SEJC recusou (comprovantes da Papelex até 26/11/2026)."""
+    try:
+        await p.emulate_media(media='screen')
+    except Exception:
+        pass
+    return await p.pdf(format='A4', landscape=True, scale=ESCALA, print_background=True, display_header_footer=True, header_template=cabecalho(quando),
+                       footer_template=RODAPE, margin=MARGENS)
 ERRO_PAGINA = re.compile(r'\boops\b|problema inesperado|p[aá]gina n[aã]o (foi )?encontrada|page not found|\b404\b|access denied|acesso negado|'
                          r'erro interno|service unavailable|temporariamente indispon', re.I)
 # ("Exibir itens esgotados" é o rótulo de um filtro da página — Bazar Horizonte, 08/10/2026 —, não o estado do produto: só vale "esgotado" no singular)
@@ -114,11 +151,10 @@ async def limpar(p, manter=()):
         return []
 
 
-async def preparar_pdf(p, manter, faixa):
-    """Antes do PDF: oculta as janelas sobrepostas, põe a faixa de identificação e oculta de novo o que apareceu com atraso (propaganda
-    que abre alguns instantes depois da página)."""
+async def preparar_pdf(p, manter):
+    """Antes do PDF: oculta as janelas sobrepostas (aviso de cookies, propaganda, chat) e oculta de novo o que apareceu com atraso
+    (propaganda que abre alguns instantes depois da página). Nada é acrescentado à página."""
     await limpar(p, manter)
-    await p.evaluate(FAIXA, faixa)
     await p.wait_for_timeout(900)
     await limpar(p, manter)
 
@@ -205,8 +241,8 @@ async def _pdf_carrinho_vtex(br, loja, ofid, cep, precos):
                 return None, _agora(), url, problema
             if problema is None or k == TENTATIVAS - 1:
                 quando = _agora()
-                await preparar_pdf(p, [reais(x) for x in precos if x], f'SIMULAÇÃO DE COMPRA | {LOJAS[loja]["nome"]} | CEP {cep} | {quando} | {url}')
-                return await p.pdf(print_background=True), quando, url, problema
+                await preparar_pdf(p, [reais(x) for x in precos if x])
+                return await imprimir(p, quando), quando, url, problema
         except Exception as e:
             problema = f'{type(e).__name__} ao abrir o carrinho'
         finally:
@@ -351,8 +387,8 @@ async def carrinho_tenda(br, itens, cep):
         texto = await p.inner_text('body')
         problema = conferir_pagina(texto, list(precos.values()), indisponivel_conta=False)
         quando = _agora()
-        await preparar_pdf(p, [reais(v) for v in precos.values()], f'SIMULAÇÃO DE COMPRA | Tenda Atacado | CEP {cep} | {quando} | {p.url}')
-        pdf = await p.pdf(print_background=True)
+        await preparar_pdf(p, [reais(v) for v in precos.values()])
+        pdf = await imprimir(p, quando)
         sub = sum(precos[it['url']] * it['qtd'] for it in itens if it['url'] in precos)
         return pdf, dict(precos=precos, faltando=faltando, subtotal=sub, capturado_em=quando, url=p.url, problema=problema)
     finally:
@@ -393,9 +429,10 @@ async def texto_completo(p):
     return '\n'.join(partes)
 
 
-async def pagina(br, url, faixa, preco=None, completa=False):
+async def pagina(br, url, faixa=None, preco=None, completa=False):
     """PDF de uma página conferida (erro, bloqueio, preço ausente → nova tentativa). Devolve (pdf, dict(capturado_em, problema, texto)).
-    completa: rola a página até o fim antes (conteúdo que só carrega ao rolar) e lê também o texto dos quadros (tabelas de planos)."""
+    completa: rola a página até o fim antes (conteúdo que só carrega ao rolar) e lê também o texto dos quadros (tabelas de planos).
+    faixa: não é mais usada (até 26/11/2026 era o texto da faixa posta no alto da página)."""
     problema, texto = None, ''
     for k in range(TENTATIVAS):
         ctx = await br.new_context(locale='pt-BR', user_agent=UA, viewport={'width': 1280, 'height': 1100})
@@ -413,8 +450,8 @@ async def pagina(br, url, faixa, preco=None, completa=False):
                 return None, dict(capturado_em=_agora(), problema=problema, texto=texto)
             if problema is None or k == TENTATIVAS - 1:
                 quando = _agora()
-                await preparar_pdf(p, [reais(preco)] if preco else [], f'{faixa} | {quando} | {url}')
-                return await p.pdf(print_background=True, page_ranges='1-8' if completa else '1-3'), dict(capturado_em=quando, problema=problema, texto=texto)
+                await preparar_pdf(p, [reais(preco)] if preco else [])
+                return await imprimir(p, quando), dict(capturado_em=quando, problema=problema, texto=texto)
         except Exception as e:
             problema = f'{type(e).__name__} ao abrir a página'
         finally:
@@ -427,17 +464,6 @@ def preco_principal_gpa(texto):
     """Preço do produto na página do Pão de Açúcar/Extra: o valor logo depois do código do produto ('Cód.: 4426370  R$ 6,79')."""
     m = re.search(r'C[oó]d\.?:\s*\d+\s*R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2})', texto or '')
     return int(m.group(1).replace('.', '').replace(',', '')) if m else None
-
-
-def faixa_do_produto(loja, rotulo, cep, quando, url, preco=None, qtd=None):
-    """O texto da faixa de identificação no alto do PDF. Com a quantidade do plano: 'quantidade 20 × R$ 8,99 = R$ 179,80' — a página da loja
-    mostra o preço de UMA unidade; o total da quantidade fica escrito na faixa (decisão da OSC, 06/10/2026)."""
-    conta = ''
-    if qtd and preco:
-        conta = f' | quantidade {qtd} × R$ {reais(preco)} = R$ {reais(preco * qtd)}'
-    elif qtd:
-        conta = f' | quantidade {qtd}'
-    return f'PESQUISA DE PREÇO | {LOJAS[loja]["nome"]} | {rotulo}{conta} | CEP {cep} | {quando} | {url}'
 
 
 async def pagina_produto(br, loja, url, rotulo, cep, preco=None, qtd=None):
@@ -473,8 +499,8 @@ async def pagina_produto(br, loja, url, rotulo, cep, preco=None, qtd=None):
                     return None, dict(capturado_em=_agora(), url=url, problema=problema)
             if problema is None or k == TENTATIVAS - 1:
                 quando = _agora()
-                await preparar_pdf(p, [reais(preco)] if preco else [], faixa_do_produto(loja, rotulo, cep, quando, url, preco, qtd))
-                pdf = await p.pdf(print_background=True, page_ranges='1-2')
+                await preparar_pdf(p, [reais(preco)] if preco else [])
+                pdf = await imprimir(p, quando)
                 return pdf, dict(capturado_em=quando, url=url, problema=problema, preco_pagina=preco_pagina)
         except Exception as e:
             problema = str(e) if isinstance(e, RuntimeError) else f'{type(e).__name__} ao abrir a página'

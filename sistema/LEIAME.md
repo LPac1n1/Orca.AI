@@ -2,6 +2,17 @@
 
 Monta e confere a **Grade Comparativa** e o **Plano de Aplicação** de projetos sociais para o órgão que vai analisá-los. Já vem com as regras estabelecidas pela Secretaria da Justiça e Cidadania de SP (SEJC) (o levantamento está em [../FASE0_SEJC.md](../FASE0_SEJC.md)); as de qualquer outro órgão são cadastradas pela tela "Órgãos". As decisões da OSC e os testes que justificam cada regra estão em [../FASE1B_RESULTADOS.md](../FASE1B_RESULTADOS.md).
 
+## Diligência da SEJC de 26/11/2026: descrição sem marca, comprovantes no formato do navegador e marketplace — `tests/test_diligencia_sejc.py`
+
+A 9ª análise do plano de um projeto devolveu à OSC quatro pontos sobre o orçamento. O que o sistema passou a fazer em cada um:
+
+| O que a SEJC apontou | O que mudou |
+|---|---|
+| Plano de Aplicação (item 15) e Grade Comparativa com a marca do fabricante: "reapresentar somente o produto, tipo, quantidade, valor unitário"; "apenas a descrição genérica do produto e o quantitativo, sem indicação da marca. Exemplo: Sabão em Pó - 1,6kg" | `modelo.descricao_generica(s)`: descrição + especificação, sem a marca do item (pedida e da troca), sem a marca dos produtos achados nas lojas e sem marca conhecida escrita na descrição (`texto.tirar_marca`, que ignora maiúsculas, acentos e apóstrofos: Hellmann's). É ela que vai para a grade, o plano, os cronogramas e o nome das pastas do pacote (`pacote.py`, `exportar.py`). Dentro do sistema a marca continua: é ela que garante o mesmo produto nas 3 lojas. Regra **R19** no catálogo |
+| Comprovantes "com sobreposição de conteúdo, consistindo em recortes ou capturas de tela da página do site". Reiteração do Decreto Estadual nº 67.888/2023: PDF com o site consultado, a data e o horário; prints, recortes e links não valem; sugestão: "Imprimir / Salvar como PDF" | Os PDFs tinham a faixa amarela de identificação no alto da página e só as 2 primeiras páginas (produto) ou 3 (sistema). `evidencia.imprimir(p, quando)`: a página INTEIRA, sem nada acrescentado, como o navegador imprime — cabeçalho com a data e o horário da pesquisa e o título da página, rodapé com o endereço do site e "folha/total" (os mesmos campos do Chrome). Folha A4 **deitada, em 85%** (`ESCALA`): em pé, com a largura de uma A4, várias lojas passam para o layout estreito e abrem o menu de categorias por cima do nome e do preço (Papelex: o comprovante antigo tinha esse defeito, além da faixa). Vale para página do produto, carrinhos, páginas de sistemas e vagas (`vagas.capturar_no_contexto`). Regra **R18** (pendência): comprovante guardado pelo sistema no formato antigo (`comprovantes.formato_antigo`, pela faixa) e, para revisar, PDF anexado sem texto (`parece_imagem`: captura de tela) |
+| Refazer os comprovantes e, depois, a grade, o item 15 e o item 16 | `servico.guardar_de_novo_os_comprovantes(pid, ctx)` — botão "Guardar de novo os comprovantes (N)" na tela do projeto, no passo das pesquisas, quando há comprovantes no formato antigo: abre de novo cada página (a mesma loja, o mesmo produto, a mesma vaga; `_recapturar` e `_recapturar_vaga`), troca o comprovante só se o novo servir, adota o preço (ou salário) de hoje se mudou e refaz o valor do item e o do cargo. O PDF anexado pela OSC não é tocado. A grade, o plano e os cronogramas saem dos mesmos números, então acompanham. |
+| Marketplace (Mercado Livre, Magazine Luiza, Amazon…): o comprovante mostra "a loja/empresa responsável pela venda/entrega", e são o nome e o CNPJ dela que vão para a grade | As lojas que o sistema pesquisa já só usam a oferta da PRÓPRIA loja (vendedor "1" na VTEX). Regra **R20**: comprovante de uma plataforma da lista `comprovantes.MARKETPLACES` que não diz quem vende (para revisar), ou que diz outra empresa que não a da grade (para revisar: o nome comercial pode não lembrar a razão social — a comparação usa também o nome fantasia do CNPJ na base da Receita) |
+
 ## Botões de salvar que não faziam nada na tela do cargo (10/10/2026) — `tests/conftest.py`
 
 A OSC avisou: "os botões de 'Salvar e continuar aqui' e 'Salvar e voltar para [local]' não estão funcionando". Reproduzido numa cópia nova dos dados:
@@ -393,7 +404,7 @@ Os dados ficam em `sistema/dados/`, com cópia na nuvem pelo OneDrive. Base da R
 - Item sem nenhum produto igual em 3 lojas, nem parecido, nem da categoria da rubrica: fica com pendência para a sua decisão.
 
 ## Testes
-`python -m pytest -q tests`: 279 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
+`python -m pytest -q tests`: 282 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
 - o caso real do Parecer 8;
 - os casos-armadilha de identidade de produto;
 - o título exato das vagas;

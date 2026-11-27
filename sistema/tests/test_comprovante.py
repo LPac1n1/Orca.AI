@@ -113,17 +113,20 @@ def test_pagina_com_problema_cai_no_carrinho_e_loja_barrada_na_pagina_nao_e_desc
     assert bloqueadas == {'gimba': EV.BLOQUEIO} and 'gimba' in db.lojas_bloqueadas() and out[('gimba', g['url'])]['ev'] is None and 'verificação humana' in ctx.avisos[0]
 
 
-def test_projeto_pode_preferir_o_carrinho_e_a_faixa_diz_a_quantidade_e_o_total(base):
+def test_projeto_pode_preferir_o_carrinho_e_o_pdf_sai_como_o_navegador_imprime(base):
     from orcamento.modelo import Config
     from orcamento.produtos import evidencia as EV
     assert Config().comprovante == 'pagina'
     x = _of('atacadao', 'A')
     out, _ = _comprovar('atacadao', [(dict(desc='Suco de Uva 1L', qtd=20), x)], modo='carrinho')
     assert base['carrinhos'] == [('atacadao', [('A', 20)])] and base['paginas'] == [] and out[('atacadao', x['url'])]['carrinho']
-    # a faixa do alto do PDF: a página da loja mostra o preço de uma unidade; a quantidade do plano e o total ficam escritos na faixa
-    f = EV.faixa_do_produto('atacadao', 'Suco de Uva 1L', '01001-000', '2026-10-08T10:00:00-03:00', 'https://loja.exemplo/p', 899, 20)
-    assert f == 'PESQUISA DE PREÇO | Atacadão | Suco de Uva 1L | quantidade 20 × R$ 8,99 = R$ 179,80 | CEP 01001-000 | 2026-10-08T10:00:00-03:00 | https://loja.exemplo/p'
-    assert '| quantidade 3 |' in EV.faixa_do_produto('gimba', 'Caneta', '01001-000', 'agora', 'u', None, 3) and 'quantidade' not in EV.faixa_do_produto('gimba', 'Caneta', '01001-000', 'agora', 'u')
+    # diligência da SEJC (26/11/2026): nada por cima da página (a faixa amarela que o sistema punha no alto saiu) e a página INTEIRA, como o
+    # navegador imprime — no cabeçalho a data e o horário da pesquisa, no rodapé o endereço do site e o número da folha (Decreto 67.888/2023)
+    assert not hasattr(EV, 'faixa_do_produto') and not hasattr(EV, 'FAIXA')
+    assert EV.data_e_hora('2026-11-27T10:03:12-03:00') == '27/11/2026, 10:03'
+    assert '27/11/2026, 10:03' in EV.cabecalho('2026-11-27T10:03:12-03:00') and 'class="title"' in EV.cabecalho('2026-11-27T10:03:12-03:00')
+    assert 'class="url"' in EV.RODAPE and 'class="pageNumber"' in EV.RODAPE and 'class="totalPages"' in EV.RODAPE
+    assert EV.FAIXAS_ANTIGAS.search('PESQUISA DE PREÇO | Atacadão | Suco de Uva 1L | quantidade 20') and not EV.FAIXAS_ANTIGAS.search('Suco de Uva 1L R$ 8,99')
     # "Exibir itens esgotados" é o rótulo de um filtro, não o estado do produto
     longa = 'Caneta Esferográfica Faber-Castell Trilux A partir de: R$ 2,50 Selecione a quantidade de cada um dos itens abaixo. Exibir itens esgotados. ' + 'descrição ' * 40
     assert EV.conferir_pagina(longa, [250]) is None and EV.conferir_pagina(longa.replace('Exibir itens esgotados', 'PRODUTO ESGOTADO'), [250]) == 'a página diz que o produto está indisponível'

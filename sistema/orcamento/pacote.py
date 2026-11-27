@@ -24,7 +24,7 @@ from openpyxl.worksheet.page import PageMargins
 from . import db
 from .exportar import _desc_rh, _qtd_rh, _fornecedor
 from .calculo import duracao_do_projeto, periodo, periodo_texto, unitario_rubrica
-from .modelo import Projeto, RubricaRH, fontes_do_subitem, descricao_completa
+from .modelo import Projeto, RubricaRH, fontes_do_subitem, descricao_generica
 from .regras import brl, cnpj_formatar, media
 
 MOEDA = '_-"R$ "* #,##0.00_-;"-R$ "* #,##0.00_-;_-"R$ "* \\-??_-;_-@_-'
@@ -135,7 +135,7 @@ def comparativo(wb, p: Projeto):
             val = [(s.precos[k] or 0) if k < len(s.precos) else 0 for k in range(3)]
             for k in range(3):
                 somas[k][0] += val[k]; somas[k][1] += val[k] * s.qtd
-            linha(lin, None, descricao_completa(s), s.qtd, val,
+            linha(lin, None, descricao_generica(s), s.qtd, val,   # sem a marca (diligência da SEJC de 26/11/2026)
                   [_fornecedor(fs[k]) if k < len(fs) and fs[k].nome else '' for k in range(3)], T, fina=True, ultima=i == len(r.subitens) - 1)
             _c(ws, f'M{lin}', f'=ROUND((D{lin}+G{lin}+J{lin})/3,2)', T, Border(left=F_, right=M, bottom=M if i == len(r.subitens) - 1 else F_), MOEDA, calc=media(val) / 100)
         ult = lin
@@ -211,7 +211,7 @@ def plano(wb, p: Projeto, concedente='SJC'):
             lin += 1
             v = s.valor_plano or 0
             mensal += s.qtd * v
-            desc = f'{descricao_completa(s)} ({s.qtd} unidade{"s" if s.qtd > 1 else ""} x {brl(v).replace(" ", "")})'
+            desc = f'{descricao_generica(s)} ({s.qtd} unidade{"s" if s.qtd > 1 else ""} x {brl(v).replace(" ", "")})'   # sem a marca (SEJC, 26/11/2026)
             faixa(lin, [None, desc, f'={s.qtd}*{v / 100}', None, None, None], [N] * 6, F_, F_, calc=(None, None, s.qtd * v, None, None, None))
             ws.row_dimensions[lin].height = 12.5 + 12 * (_linhas(desc, 57) - 1)
         ult = lin
@@ -469,11 +469,11 @@ def pesquisas_do_projeto(p: Projeto):
             continue
         varios = len(r.subitens) > 1
         for i, s in enumerate(r.subitens):
-            sub = f'{pasta}/{i + 1:02d}. {_nome(descricao_completa(s), 60)}' if varios else pasta
+            sub = f'{pasta}/{i + 1:02d}. {_nome(descricao_generica(s), 60)}' if varios else pasta
             for k, f in enumerate(fontes_do_subitem(r, s)[:3]):
                 if f.nome or f.evidencia.arquivo:
                     out.append(dict(pasta=sub, arquivo=f'{k + 1}. {_nome(f.plataforma or f.nome or "fornecedor não informado")}.pdf', empresa=f.nome, cnpj=f.cnpj,
-                                    pdf=f.evidencia.arquivo, onde=f'item {r.item} ({r.descricao}) / {descricao_completa(s)}, pesquisa {k + 1}'))
+                                    pdf=f.evidencia.arquivo, onde=f'item {r.item} ({r.descricao}) / {descricao_generica(s)}, pesquisa {k + 1}'))
     return out
 
 

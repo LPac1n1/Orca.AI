@@ -310,10 +310,10 @@ def test_pacote_para_a_secretaria_com_planilhas_e_pdfs_juntados(cliente):
     nomes = [n.split('/', 1)[1] for n in z.namelist()]
     assert nomes[:2] == ['Plano de Aplicação e Comparativo de Preço.xlsx', 'Plano de Aplicação e Comparativo de Preço.pdf'] and nomes[-1] == 'LEIA-ME.txt'
     assert nomes[2:-1] == ['Orçamentos/01. Psicólogo/1. ALFA LTDA.pdf', 'Orçamentos/01. Psicólogo/2. BETA S A.pdf'] + \
-        [f'Orçamentos/02. Alimentação/{i}/{k}. Loja{k}.pdf' for i in ('01. Café Pilão 500g', '02. Leite 1L') for k in (1, 2, 3)]   # por rubrica e item, na ordem do plano
+        [f'Orçamentos/02. Alimentação/{i}/{k}. Loja{k}.pdf' for i in ('01. Café 500g', '02. Leite 1L') for k in (1, 2, 3)]   # por rubrica e item, na ordem do plano
     paginas = lambda n: [pg.get_text().strip() for pg in pymupdf.open(stream=z.read([x for x in z.namelist() if x.endswith(n)][0]), filetype='pdf')]
     assert paginas('1. ALFA LTDA.pdf') == ['PAGINA DA VAGA ALFA', 'COMPROVANTE DE INSCRICAO ALFA']       # a vaga e, no mesmo PDF, o comprovante de CNPJ da empresa
-    assert paginas('01. Café Pilão 500g/2. Loja2.pdf') == ['PRODUTO cafe LOJA 2', 'COMPROVANTE DE INSCRICAO ALFA'] and paginas('2. BETA S A.pdf') == ['PAGINA DA VAGA BETA']
+    assert paginas('01. Café 500g/2. Loja2.pdf') == ['PRODUTO cafe LOJA 2', 'COMPROVANTE DE INSCRICAO ALFA'] and paginas('2. BETA S A.pdf') == ['PAGINA DA VAGA BETA']
     leia = z.read([x for x in z.namelist() if x.endswith('LEIA-ME.txt')][0]).decode('utf-8')
     assert 'Sem PDF da pesquisa (não entrou no pacote): item 1 (Psicólogo), pesquisa 3 — GAMA' in leia and 'Sem o comprovante de CNPJ junto: item 1 (Psicólogo), pesquisa 2 — BETA: S/A (11.444.777/0001-61)' in leia
     # as planilhas, na formatação da planilha de pré-cálculos
@@ -324,14 +324,14 @@ def test_pacote_para_a_secretaria_com_planilhas_e_pdfs_juntados(cliente):
     assert {str(m) for m in c.merged_cells.ranges} >= {'A1:M1', 'A2:A4', 'B2:B4', 'C2:C4', 'D2:F2', 'D3:D4', 'E3:E4', 'G2:I2', 'J2:L2', 'M2:M4', 'A6:A8'}
     assert [c[x].value for x in ('A2', 'B2', 'C2', 'D2', 'D3', 'E3', 'F3', 'F4', 'M2')] == ['ITEM', 'DESCRIÇÃO DO ITEM', 'Q\nT\nD\nE', 'ORÇAMENTO 1', 'PREÇO UNITÁRIO', 'PREÇO TOTAL ', 'CNPJ', 'FORNECEDOR', 'Valor Médio']
     assert [c[x].value for x in ('A5', 'B5', 'C5', 'D5', 'E5', 'F5', 'M5')] == [1, 'Psicólogo (recibo ou MEI) - 100h mensal', 1, 2000, '=D5*C5', 'ALFA LTDA - CNPJ: 11.222.333/0001-81', '=ROUND((D5+G5+J5)/3,2)']
-    assert [c[x].value for x in ('A6', 'B6', 'E6', 'M6', 'B7', 'C7', 'D7', 'M7')] == [2, 'Alimentação', '=SUM(E7:E8)', '=ROUND((E6+H6+K6)/3,2)', 'Café Pilão 500g', 2, 10, '=ROUND((D7+G7+J7)/3,2)']
+    assert [c[x].value for x in ('A6', 'B6', 'E6', 'M6', 'B7', 'C7', 'D7', 'M7')] == [2, 'Alimentação', '=SUM(E7:E8)', '=ROUND((E6+H6+K6)/3,2)', 'Café 500g', 2, 10, '=ROUND((D7+G7+J7)/3,2)']
     assert c['D5'].number_format.startswith('_-"R$ "* #,##0.00') and c['D5'].alignment.wrap_text and c.column_dimensions['F'].width == 13.3
     assert (c.print_title_rows, c.page_setup.orientation, c.page_setup.scale) == ('$1:$4', 'landscape', 74) and c.print_area.endswith('$A$1:$M$8')
     pl = wb['Plano de Aplicação']
     assert [pl[x].value for x in ('C1', 'C2', 'D2', 'E2', 'F2', 'G2', 'H2', 'D3')] == ['PLANO DE APLICAÇÃO', 'Item', 'Descrição', 'Valor Unitário', 'Valor Total', 'Concedente\n (SJC)',
                                                                                        'Proponente\n (entidade)', 'Recursos Humanos']
     assert [pl[x].value for x in ('C4', 'D4', 'E4', 'F4', 'C5', 'D5', 'E5', 'F5', 'D6', 'E6', 'C8', 'F8')] == \
-        [1, 'Psicólogo (recibo ou MEI) - 100h mensal', 1000, '=ROUND(E4*10,2)', 2, 'Alimentação', '=SUM(E6:E7)', '=ROUND(E5*10,2)', 'Café Pilão 500g (2 unidades x R$14,00)', '=2*14.0', 'Total', '=F4+F5']
+        [1, 'Psicólogo (recibo ou MEI) - 100h mensal', 1000, '=ROUND(E4*10,2)', 2, 'Alimentação', '=SUM(E6:E7)', '=ROUND(E5*10,2)', 'Café 500g (2 unidades x R$14,00)', '=2*14.0', 'Total', '=F4+F5']
     assert pl['C1'].font.name == 'Aptos Narrow' and {str(m) for m in pl.merged_cells.ranges} >= {'C1:H1', 'C5:C7', 'F5:F7', 'G5:G7', 'C8:E8'} and pl.print_area.endswith('$C$1:$H$8')
     # cada fórmula leva junto o valor calculado: quem abre sem recalcular (Modo de Exibição Protegido do Excel, pré-visualização, celular) vê os números do sistema
     sem = load_workbook(io.BytesIO(cliente.get(f'/p/{pid}/planilhas').content), data_only=True)

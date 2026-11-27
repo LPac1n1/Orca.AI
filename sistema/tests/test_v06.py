@@ -326,7 +326,7 @@ def test_guardar_a_pagina_de_novo_em_produtos_e_sistema(cliente, monkeypatch):
         return d.tobytes()
     paginas = {'texto': 'Planos Ongsys\nIniciante R$ 299,00 por mês\nProfissional R$ 499,00 por mês'}
 
-    async def pagina(br, url, faixa, preco=None, completa=False):
+    async def pagina(br, url, faixa=None, preco=None, completa=False):
         return pdf(paginas['texto']), dict(capturado_em='2026-10-03T15:00:00-03:00', problema=None, texto=paginas['texto'])
     monkeypatch.setattr(EV, 'pagina', pagina)
     ss = rs.subitens[0]
