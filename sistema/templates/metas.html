@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icone, ajuda, migalhas %}
+{% from "_projeto_topo.html" import projeto_topo with context %}
+{% block titulo %}Metas e indicadores — {{ p.nome }}{% endblock %}
+{% block migalhas %}{{ migalhas([('Projetos', '/'), (p.nome, '/p/%d' % pid)], 'Metas e indicadores') }}{% endblock %}
+{% block corpo %}
+{{ projeto_topo('metas') }}
+<header class="cabecalho">
+  <h1>Metas e indicadores do Plano de Trabalho</h1>
+  <p class="cabecalho__intro">Para cada meta do Plano de Trabalho, o <b>indicador</b> — o que será medido para saber se ela foi alcançada — e o
+    <b>meio de verificação</b> — como isso se comprova na prestação de contas. A Secretaria aponta quando o Plano de Trabalho traz as metas sem os
+    indicadores. O sistema confere se cada meta tem os dois e leva a tabela para a planilha, para você conferir e copiar para o Plano de Trabalho.</p>
+</header>
+
+{% if msg %}<div class="aviso aviso--ok" role="status">{{ icone('certo') }}<div class="aviso__corpo">{{ msg }}</div>
+  <button type="button" class="aviso__fechar" data-fechar aria-label="Fechar este aviso">{{ icone('fechar') }}</button></div>{% endif %}
+
+<section class="cartao" aria-labelledby="t-exemplo">
+  <h2 id="t-exemplo" class="cartao__titulo">{{ icone('info') }}Como preencher</h2>
+  <ul class="lista-simples">
+    <li><b>Meta quantitativa</b>, com número: "Realizar 12 oficinas de direitos humanos com 25 participantes cada". Indicador: "Número de oficinas
+      realizadas e de participantes por oficina". Meio de verificação: "Listas de presença assinadas e registro fotográfico".</li>
+    <li><b>Meta qualitativa</b>, sobre a mudança esperada: "Ampliar o conhecimento dos participantes sobre seus direitos". Indicador: "Percentual de
+      participantes que relatam ter aprendido sobre direitos, na avaliação final". Meio de verificação: "Formulários de avaliação aplicados no início e no fim".</li>
+    <li>Cada objetivo específico tem pelo menos uma meta. Use as mesmas metas do item 8 do Plano de Trabalho.</li>
+  </ul>
+</section>
+
+<form method="post" action="/p/{{ pid }}/metas" class="pilha secao" id="f-metas" data-avisar-saida>
+  <div class="tabela-rolagem">
+    <table class="tabela tabela--cartoes">
+      <caption class="so-leitor">Metas do Plano de Trabalho, com indicador e meio de verificação</caption>
+      <thead><tr><th scope="col">Nº</th><th scope="col">Meta</th><th scope="col">Tipo</th><th scope="col">Indicador</th><th scope="col">Meio de verificação</th>
+        <th scope="col">Observação (opcional)</th><th scope="col"><span class="so-leitor">Excluir</span></th></tr></thead>
+      <tbody>
+      {% for m in linhas %}{% set i = loop.index0 %}
+        <tr id="meta{{ i }}">
+          <td data-rotulo="Nº">{{ loop.index }}</td>
+          <td data-rotulo="Meta"><label class="so-leitor" for="c-meta{{ i }}">Meta {{ loop.index }}</label>
+            <textarea class="campo__controle" id="c-meta{{ i }}" name="meta_{{ i }}" rows="3" maxlength="600">{{ m.meta }}</textarea></td>
+          <td data-rotulo="Tipo"><label class="so-leitor" for="c-tipo{{ i }}">Tipo da meta {{ loop.index }}</label>
+            <select class="campo__controle" id="c-tipo{{ i }}" name="tipo_{{ i }}" style="min-width: 9.5em">
+              <option value="quantitativa" {% if m.tipo == 'quantitativa' %}selected{% endif %}>Quantitativa</option>
+              <option value="qualitativa" {% if m.tipo == 'qualitativa' %}selected{% endif %}>Qualitativa</option></select></td>
+          <td data-rotulo="Indicador"><label class="so-leitor" for="c-ind{{ i }}">Indicador da meta {{ loop.index }}</label>
+            <textarea class="campo__controle" id="c-ind{{ i }}" name="indicador_{{ i }}" rows="3" maxlength="600">{{ m.indicador }}</textarea>
+            {% if m.meta and not m.indicador %}<span class="selo selo--erro">Falta o indicador</span>{% endif %}</td>
+          <td data-rotulo="Meio de verificação"><label class="so-leitor" for="c-meio{{ i }}">Meio de verificação da meta {{ loop.index }}</label>
+            <textarea class="campo__controle" id="c-meio{{ i }}" name="meio_{{ i }}" rows="3" maxlength="400">{{ m.meio_verificacao }}</textarea>
+            {% if m.meta and not m.meio_verificacao %}<span class="selo selo--alerta">Falta o meio de verificação</span>{% endif %}</td>
+          <td data-rotulo="Observação"><label class="so-leitor" for="c-obs{{ i }}">Observação da meta {{ loop.index }}</label>
+            <textarea class="campo__controle" id="c-obs{{ i }}" name="obs_{{ i }}" rows="2" maxlength="400">{{ m.observacao }}</textarea></td>
+          <td data-rotulo="Excluir">{% if m.meta %}<label class="escolha"><input type="checkbox" name="excluir_{{ i }}" value="1">
+            <span class="escolha__texto">Excluir</span></label>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <input type="hidden" name="n" value="{{ linhas|length }}">
+  <p class="texto-apoio">As linhas em branco ficam para metas novas; depois de salvar, aparecem mais.</p>
+  <div class="linha"><button class="btn btn--primario" data-aguarde="Salvando…">Salvar as metas</button>
+    <a class="btn btn--secundario" href="/p/{{ pid }}#verificacao">Ver a verificação</a></div>
+</form>
+{% endblock %}

@@ -121,7 +121,7 @@ class Alerta:
 
 
 # a gravidade mais forte que cada regra do catálogo gera na verificação (as que não estão aqui valem na pesquisa e no cálculo, sem gerar ponto)
-GRAVIDADE_PADRAO = {'D09': 'atencao', 'R18': 'erro', 'R20': 'atencao', 'R01': 'erro', 'R02': 'erro', 'R03': 'atencao', 'R04': 'atencao', 'R05': 'erro', 'R06': 'erro', 'R07': 'erro', 'R08': 'erro',
+GRAVIDADE_PADRAO = {'D09': 'atencao', 'R18': 'erro', 'R20': 'atencao', 'R21': 'erro', 'R01': 'erro', 'R02': 'erro', 'R03': 'atencao', 'R04': 'atencao', 'R05': 'erro', 'R06': 'erro', 'R07': 'erro', 'R08': 'erro',
                     'R09': 'erro', 'R10': 'erro', 'R11': 'erro', 'R16': 'erro', 'S01': 'atencao', 'S02': 'info', 'S03': 'info', 'S04': 'atencao', 'S05': 'erro', 'S10': 'atencao', 'S11': 'erro', 'S12': 'erro',
                     'S06': 'atencao', 'S07': 'erro', 'S08': 'erro', 'S09': 'atencao'}
 
@@ -314,6 +314,18 @@ def verificar(p: Projeto, cnpj_status: dict | None = None, hoje: dt.date | None 
                     for dim in set(qd) & set(qn):
                         if not (qd[dim] & qn[dim]):
                             A.append(Alerta('R16', 'erro', rs, f'fonte {i + 1}: "{nome}" tem medida {sorted(qn[dim])}, a descrição pede {sorted(qd[dim])}'))
+    # Plano de Trabalho (diligência da SEJC de 26/11/2026): cada meta com o indicador e o meio de verificação
+    metas = [m for m in (getattr(p, 'metas', None) or []) if m.meta.strip()]
+    if not metas:
+        A.append(Alerta('R21', 'info', 'Plano de Trabalho', 'as metas do Plano de Trabalho e os indicadores delas podem ser registrados em "Metas e '
+                        'indicadores": o sistema confere se cada meta tem o indicador e o meio de verificação, e leva a tabela para a planilha'))
+    for n, m in enumerate(metas, 1):
+        if not m.indicador.strip():
+            A.append(Alerta('R21', 'erro', 'Plano de Trabalho', f'meta {n} ("{m.meta.strip()[:70]}"): sem indicador — o que será medido para saber se '
+                            'a meta foi alcançada'))
+        if not m.meio_verificacao.strip():
+            A.append(Alerta('R21', 'atencao', 'Plano de Trabalho', f'meta {n} ("{m.meta.strip()[:70]}"): sem meio de verificação (lista de presença, '
+                            'fotos, formulários, relatórios…)'))
     from . import orgaos   # o órgão do projeto: regras desligadas, gravidade ajustada e as regras próprias dele
     A = orgaos.aplicar(p, A, Alerta)
     revisados = {chave_sem_valores(k) for k in (p.revisados or {})}

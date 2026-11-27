@@ -38,6 +38,7 @@
   <a href="{{ base }}#materiais">{{ icone('caixa') }}Materiais e serviços <span class="contador">{{ materiais|length }}</span></a>
   <a href="{{ base }}#verificacao">{{ icone('escudo') }}Verificação {% if res.erros %}<span class="contador contador--erro">{{ res.erros }}<span class="so-leitor"> pendências</span></span>{% elif res.atencao %}<span class="contador contador--alerta">{{ res.atencao }}<span class="so-leitor"> para revisar</span></span>{% endif %}</a>
   <a href="/p/{{ pid }}/cnpjs" {% if atual == 'cnpjs' %}aria-current="true"{% endif %}>{{ icone('banco') }}CNPJs e comprovantes</a>
+  <a href="/p/{{ pid }}/metas" {% if atual == 'metas' %}aria-current="true"{% endif %}>{{ icone('alvo') }}Metas e indicadores <span class="contador">{{ (p.metas or [])|length }}</span></a>
   <a href="{{ base }}#configuracao">{{ icone('ajustes') }}Configuração</a>
   <a href="/p/{{ pid }}/historico" {% if atual == 'historico' %}aria-current="true"{% endif %}>{{ icone('historico') }}Histórico</a>
 </nav>

@@ -222,7 +222,7 @@ def test_sistema_sem_dados_de_uma_osc_especifica(cliente):
     # os pareceres técnicos foram dirigidos a uma OSC: as telas e o Excel só dizem que a regra é da Secretaria
     from orcamento.regras import REGRAS
     assert all(origem in ('regra da SEJC', 'regra do sistema', 'recomendação do sistema', 'configuração da rubrica') for _, origem in REGRAS.values())
-    assert sorted(k for k, (_, origem) in REGRAS.items() if origem == 'regra da SEJC') == [f'R{n:02d}' for n in range(1, 21)] + ['S05']   # S05: empresa visível na página da vaga; R18 a R20: diligência de 26/11/2026
+    assert sorted(k for k, (_, origem) in REGRAS.items() if origem == 'regra da SEJC') == [f'R{n:02d}' for n in range(1, 22)] + ['S05']   # S05: empresa visível na página da vaga; R18 a R21: diligência de 26/11/2026
     novo = int(limpo.post('/projetos', data={'nome': 'Qualquer OSC', 'teto': '1.000,00', 'cep': '01001-000'}, follow_redirects=False).headers['location'].rsplit('/', 1)[-1])
     limpo.post(f'/p/{novo}/rubrica', data={'tipo': 'rh', 'nome': 'Educador social', 'horas_mes': '120', 'meses': '12'})                                            # um cargo sem pesquisas: gera pendências com o código da regra
     for url in ('/', '/ajuda', f'/p/{novo}', f'/p/{novo}/rh/1', f'/p/{novo}/cnpjs', f'/p/{novo}/historico', '/guia-de-interface'):

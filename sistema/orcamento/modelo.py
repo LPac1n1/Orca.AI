@@ -160,6 +160,17 @@ def fontes_do_subitem(r: 'RubricaMaterial', s: Subitem) -> List[Fonte]:
     return r.fontes
 
 
+class Meta(BaseModel):
+    """Uma meta do Plano de Trabalho com o indicador que vai medi-la e o meio de verificação (diligência da SEJC de 26/11/2026: "o item 9
+    não apresenta os indicadores que deverão ser apurados com base nas metas estabelecidas no item anterior (8. METAS)"; o Guia de Emendas
+    da SMDHC pede o mesmo, com meios de verificação)."""
+    meta: str = ''
+    tipo: Literal['quantitativa', 'qualitativa'] = 'quantitativa'
+    indicador: str = ''                       # o que será medido para saber se a meta foi alcançada
+    meio_verificacao: str = ''                # como se comprova: lista de presença, fotos, formulários, relatórios…
+    observacao: str = ''
+
+
 class Projeto(BaseModel):
     nome: str
     processo: str = ''
@@ -174,3 +185,4 @@ class Projeto(BaseModel):
     comprovantes_cnpj: dict = Field(default_factory=dict)
     # pontos "para revisar" que a OSC já conferiu: {regra|onde|mensagem: dict(em=data e hora)}. Se o ponto mudar, ele volta a aparecer.
     revisados: dict = Field(default_factory=dict)
+    metas: List[Meta] = Field(default_factory=list)   # Plano de Trabalho: metas (item 8) com indicadores e meios de verificação (item 9)

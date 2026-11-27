@@ -430,7 +430,33 @@ def montar_planilha(p: Projeto, orgao=None):
     if orgao.modelo_planilha != 'simples':
         cronograma_fisico(wb, p); etapas(wb, p); cronograma_desembolso(wb, p, orgao.parametros.desembolso)
     comparativo(wb, p)
+    metas_e_indicadores(wb, p)
     return wb
+
+
+def metas_e_indicadores(wb, p: Projeto):
+    """A tabela das metas do Plano de Trabalho com os indicadores e os meios de verificação (itens 8 e 9), quando o projeto tem metas
+    registradas — para conferir e copiar para o Plano de Trabalho (diligência da SEJC de 26/11/2026)."""
+    metas = [m for m in (getattr(p, 'metas', None) or []) if m.meta.strip()]
+    if not metas:
+        return
+    ws = wb.create_sheet('Metas e indicadores')
+    larguras = {'A': 6, 'B': 46, 'C': 14, 'D': 40, 'E': 34, 'F': 28}
+    for col, w in larguras.items():
+        ws.column_dimensions[col].width = w
+    T, B = Font(name='Arial', size=9), Font(name='Arial', size=9, bold=True)
+    borda = Border(*(Side(style='thin'),) * 4)
+    _c(ws, 'A1', 'METAS E INDICADORES (PLANO DE TRABALHO)', Font(name='Arial', size=11, bold=True), alinhamento=Alignment(horizontal='left', vertical='center'))
+    for col, t in zip('ABCDEF', ('Nº', 'Meta', 'Tipo', 'Indicador', 'Meio de verificação', 'Observação')):
+        _c(ws, f'{col}3', t, B, borda, fundo=PatternFill('solid', fgColor='D9D9D9'), alinhamento=Alignment(horizontal='center', vertical='center', wrap_text=True))
+    quebra = Alignment(horizontal='left', vertical='top', wrap_text=True)
+    for n, m in enumerate(metas, 1):
+        lin = 3 + n
+        for col, v in zip('ABCDEF', (n, m.meta.strip(), m.tipo.capitalize(), m.indicador.strip(), m.meio_verificacao.strip(), m.observacao.strip())):
+            _c(ws, f'{col}{lin}', v, T, borda, alinhamento=quebra if col != 'A' else Alignment(horizontal='center', vertical='top'))
+        ws.row_dimensions[lin].height = 12.5 * max(1, max(_linhas(m.meta, 52), _linhas(m.indicador, 45), _linhas(m.meio_verificacao, 38)))
+    ws.page_setup.orientation = 'landscape'
+    ws.page_setup.fitToWidth = 1
 
 
 def planilhas_pdf(p: Projeto, orgao=None):

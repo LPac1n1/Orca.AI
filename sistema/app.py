@@ -915,6 +915,39 @@ async def rh_salvar(request: Request, pid: int, item: int):
     return voltar_ao_projeto(pid, f'Item {item} ({r.cargo}): {msg}', f'item{item}')
 
 
+@app.get('/p/{pid}/metas', response_class=HTMLResponse)
+def metas_tela(request: Request, pid: int, msg: str = ''):
+    """Metas do Plano de Trabalho com os indicadores e os meios de verificação (diligência da SEJC de 26/11/2026). As existentes e 3 linhas
+    em branco para metas novas."""
+    from orcamento.modelo import Meta
+    p, v = abrir(pid)
+    if p is None:
+        raise HTTPException(404)
+    linhas = list(p.metas) + [Meta() for _ in range(3)]
+    return tpl.TemplateResponse(request, 'metas.html', dict(contexto(p, pid, v), linhas=linhas, msg=msg))
+
+
+@app.post('/p/{pid}/metas')
+async def metas_salvar(request: Request, pid: int):
+    from orcamento.modelo import Meta
+    p, _ = db.carregar(pid)
+    f = await request.form()
+    limpo = lambda k: re.sub(r'[ \t]+', ' ', (f.get(k) or '')).strip()
+    novas = []
+    for i in range(inteiro(f.get('n'), 0)):
+        if f.get(f'excluir_{i}') or not limpo(f'meta_{i}'):
+            continue
+        novas.append(Meta(meta=limpo(f'meta_{i}'), tipo='qualitativa' if f.get(f'tipo_{i}') == 'qualitativa' else 'quantitativa',
+                          indicador=limpo(f'indicador_{i}'), meio_verificacao=limpo(f'meio_{i}'), observacao=limpo(f'obs_{i}')))
+    if [m.model_dump() for m in novas] != [m.model_dump() for m in p.metas]:
+        p.metas = novas
+        db.salvar(pid, p, motivo=f'metas e indicadores do Plano de Trabalho ({len(novas)} meta(s))')
+    sem = [n for n, m in enumerate(novas, 1) if not m.indicador or not m.meio_verificacao]
+    msg = (f'{len(novas)} meta(s) salva(s).' + (f' Falta o indicador ou o meio de verificação nas metas {", ".join(map(str, sem))}.' if sem else
+                                                ' Todas com indicador e meio de verificação.'))
+    return RedirectResponse(f'/p/{pid}/metas?msg={quote(msg)}', status_code=303)
+
+
 @app.post('/p/{pid}/comprovantes/refazer')
 def comprovantes_refazer(pid: int):
     """Guarda de novo, no formato do navegador, os comprovantes que o sistema guardou no formato antigo (diligência da SEJC de 26/11/2026)."""

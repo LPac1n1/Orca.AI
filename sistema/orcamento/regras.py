@@ -26,6 +26,7 @@ REGRAS = {
     'R19': ('Na grade e no plano, a descrição do item é genérica: o produto, o tipo e a quantidade, sem a marca do fabricante', 'regra da SEJC'),
     'R20': ('Em plataforma com várias lojas (marketplace), o comprovante mostra a loja que vende e entrega, e a grade usa o nome e o CNPJ dela',
             'regra da SEJC'),
+    'R21': ('Plano de Trabalho: cada meta com o indicador que vai medi-la e o meio de verificação', 'regra da SEJC'),
     'S01': ('O valor de cada item no plano deve ser o menor dos 3 preços ou a média dos 3 (modo "valores defensáveis")', 'recomendação do sistema'),
     'S02': ('Item trocado por outro parecido ou relacionado à rubrica, com justificativa registrada', 'regra do sistema'),
     'S03': ('Mesmo produto nas 3 lojas confirmado pela descrição (sem código de barras em alguma loja)', 'regra do sistema'),
