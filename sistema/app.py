@@ -1616,7 +1616,10 @@ def _tela_do_orgao(request, oid, msg='', propostas=None, texto_ia=''):
 @app.get('/orgaos', response_class=HTMLResponse)
 def orgaos_lista(request: Request, msg: str = ''):
     lista = [dict(x, projetos=orgaos.projetos_do_orgao(x['id'])) for x in orgaos.listar()]
-    return tpl.TemplateResponse(request, 'orgaos.html', dict(lista=lista, removidos=orgaos.listar(removidos=True), padrao=orgaos.padrao(), ESFERAS=orgaos.ESFERAS, msg=msg))
+    siglas = {(x['orgao'].sigla or '').upper(): x['id'] for x in lista}
+    modelos = [dict(chave=k, titulo=m['titulo'], fonte=m['fonte'], ja=siglas.get(m['criar']().sigla.upper())) for k, m in orgaos.MODELOS_PRONTOS.items()]
+    return tpl.TemplateResponse(request, 'orgaos.html', dict(lista=lista, removidos=orgaos.listar(removidos=True), padrao=orgaos.padrao(), ESFERAS=orgaos.ESFERAS, msg=msg,
+                                                            modelos=modelos))
 
 
 @app.post('/orgaos')
@@ -1633,6 +1636,19 @@ async def orgao_novo(request: Request):
         o.concedente, o.observacoes = '', ''
     oid = orgaos.criar(o)
     return RedirectResponse(f'/orgaos/{oid}?msg={quote("Órgão adicionado. Ajuste as regras que forem diferentes.")}', status_code=303)
+
+
+@app.post('/orgaos/modelo/{chave}')
+def orgao_do_modelo(chave: str):
+    """Adiciona um órgão a partir de um modelo pronto do sistema (ex.: SMDHC, pelo Guia de Emendas Parlamentares 2025). Se já está no
+    cadastro, abre o que já existe."""
+    if chave not in orgaos.MODELOS_PRONTOS:
+        raise HTTPException(404)
+    oid, o = orgaos.do_modelo(chave)
+    if oid:
+        return RedirectResponse(f'/orgaos/{oid}?msg={quote("Este órgão já está no cadastro: as regras dele estão abaixo.")}', status_code=303)
+    oid = orgaos.criar(o)
+    return RedirectResponse(f'/orgaos/{oid}?msg={quote("Órgão adicionado com as regras do modelo. Confira e ajuste o que precisar.")}', status_code=303)
 
 
 @app.get('/orgaos/{oid}', response_class=HTMLResponse)

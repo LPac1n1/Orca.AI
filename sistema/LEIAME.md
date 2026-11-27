@@ -2,6 +2,24 @@
 
 Monta e confere a **Grade Comparativa** e o **Plano de Aplicação** de projetos sociais para o órgão que vai analisá-los. Já vem com as regras estabelecidas pela Secretaria da Justiça e Cidadania de SP (SEJC) (o levantamento está em [../FASE0_SEJC.md](../FASE0_SEJC.md)); as de qualquer outro órgão são cadastradas pela tela "Órgãos". As decisões da OSC e os testes que justificam cada regra estão em [../FASE1B_RESULTADOS.md](../FASE1B_RESULTADOS.md).
 
+## Modelo pronto de órgão: SMDHC, pelo Guia de Emendas Parlamentares 2025 (27/11/2026) — `orgaos.modelo_smdhc`, `tests/test_smdhc.py`
+
+A OSC trouxe o "Guia de Emendas Parlamentares 2025" da Secretaria Municipal de Direitos Humanos e Cidadania (Prefeitura de São Paulo). É
+outro órgão que não a SEJC (Estado), com regras que nem sempre batem — por isso o guia virou um ÓRGÃO do cadastro, e não regras da SEJC. Em
+Órgãos → "Modelos prontos" → "Adicionar", o órgão entra com:
+
+| No guia | No modelo |
+|---|---|
+| Pesquisa de RH, serviços, divulgação e publicidade: 3 orçamentos, "cópias ou capturas de tela dos resultados, incluindo as datas"; salários em Glassdoor, Indeed, Vagas.com, Salario.com, Catho, InfoJobs; o valor não passa da média | `valor_do_plano='ate_media'`; R18 (sem prints) e R15 (site agregador) desligadas; S05 desligada e R08 "para revisar" (página de salários não mostra empresa); lembrete P06 |
+| Material de consumo: lista com descrição, quantidade, valor unitário e total, sem pesquisa item a item | Lembrete P05 |
+| Contas fixas: as 3 últimas faturas; valor proporcional ao uso | Lembrete P07 |
+| Vedações da Portaria 021/SMDHC/2023: taxas bancárias, multas, juros, táxi, combustível, estacionamento; veículos; despesa fora do Município | P01 e P02 (`palavras_proibidas`, para revisar: a portaria tem exceções); P03 (`uf_empresas` SP, nos materiais — o sistema confere o estado, a cidade fica para a pessoa) |
+| Aluguel acima de R$ 5.000: laudo de avaliação (Portaria nº 21/SGM-SEGES/2022) | P04 (`valor_maximo` R$ 5.000 nos itens com "aluguel") |
+| Plano de Trabalho com metas e indicadores, com meios de verificação; publicidade só educativa; CMI e CMDCA; remanejamento de até 15% e prestação de contas semestral | Lembretes P08 a P11 |
+| Repasse em parcela única, depois da publicação do Termo de Fomento | `desembolso='unica'`; planilha `simples` (Plano de Aplicação e Comparativo: a SMDHC tem o próprio modelo de Proposta Orçamentária) |
+
+O modelo não é cadastrado duas vezes (`orgaos.do_modelo`, pela sigla). Depois de adicionado, é um órgão como os outros: a OSC ajusta na tela.
+
 ## Diligência da SEJC de 26/11/2026: descrição sem marca, comprovantes no formato do navegador e marketplace — `tests/test_diligencia_sejc.py`
 
 A 9ª análise do plano de um projeto devolveu à OSC quatro pontos sobre o orçamento. O que o sistema passou a fazer em cada um:
@@ -404,7 +422,7 @@ Os dados ficam em `sistema/dados/`, com cópia na nuvem pelo OneDrive. Base da R
 - Item sem nenhum produto igual em 3 lojas, nem parecido, nem da categoria da rubrica: fica com pendência para a sua decisão.
 
 ## Testes
-`python -m pytest -q tests`: 282 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
+`python -m pytest -q tests`: 283 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
 - o caso real do Parecer 8;
 - os casos-armadilha de identidade de produto;
 - o título exato das vagas;

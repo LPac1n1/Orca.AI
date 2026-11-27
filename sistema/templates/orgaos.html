@@ -32,6 +32,19 @@
   </div>
 </section>
 
+{% if modelos %}<section class="cartao secao" aria-labelledby="t-modelos" id="modelos">
+  <h2 id="t-modelos" class="cartao__titulo">{{ icone('lista') }}Modelos prontos</h2>
+  <p class="texto-apoio">Órgãos com as regras já cadastradas pelo sistema, a partir dos documentos de cada um. Depois de adicionar, confira e ajuste na tela do órgão.</p>
+  <ul class="lista-simples" style="margin-top: var(--esp-3)">
+  {% for m in modelos %}<li class="linha" style="justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap">
+      <span><b>{{ m.titulo }}</b><br><span class="texto-apoio">Regras do {{ m.fonte }}.</span></span>
+      {% if m.ja %}<a class="btn btn--secundario" href="/orgaos/{{ m.ja }}">Já cadastrado: abrir</a>
+      {% else %}<form method="post" action="/orgaos/modelo/{{ m.chave }}"><button class="btn btn--secundario" data-aguarde="Adicionando…">{{ icone('mais') }}Adicionar<span class="so-leitor"> {{ m.titulo }}</span></button></form>{% endif %}
+    </li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
 <section class="cartao secao" aria-labelledby="t-novo" id="novo">
   <h2 id="t-novo" class="cartao__titulo">{{ icone('mais') }}Adicionar órgão</h2>
   <p class="texto-apoio">O órgão novo começa com as regras de costume ligadas (3 pesquisas por item, empresas diferentes e ativas, comprovante de cada pesquisa, valor até a
