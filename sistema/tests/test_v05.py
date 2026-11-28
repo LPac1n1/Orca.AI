@@ -229,9 +229,9 @@ def test_salvar_volta_para_a_parte_certa_do_projeto(cliente):
 # ---------------------------------------------------------------- 7, 8 e 16. avisos, nome na aba, cancelar uma vez, erro claro
 def test_nome_na_aba_avisos_e_cancelar_uma_vez(cliente):
     from orcamento import db, tarefas
-    assert '<title>Orça.AI · Projetos</title>' in cliente.get('/').text
+    assert '<title>Projetos · Orça.AI</title>' in cliente.get('/').text            # o nome da tela primeiro: com várias abas abertas, dá para saber qual é qual
     pid = _exemplo(cliente)
-    assert f'<title>Orça.AI · ' in cliente.get(f'/p/{pid}').text and 'Orçamentos OSC' not in cliente.get(f'/p/{pid}').text
+    assert f' · Orça.AI</title>' in cliente.get(f'/p/{pid}').text and 'Orçamentos OSC' not in cliente.get(f'/p/{pid}').text
     tid = tarefas.criar('teste', 'Tarefa de teste', pid)
     with db.conectar() as c:
         c.execute("UPDATE tarefa SET estado='rodando', cancelar=1 WHERE id=?", (tid,))

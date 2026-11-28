@@ -8,7 +8,7 @@
 {% set e = enquadrar(r.cargo) %}
 <header class="cabecalho">
   <h1>Item {{ r.item }} — {{ r.cargo }}{% if r.quantidade > 1 %} <span class="texto-apoio">({{ r.quantidade }} profissionais)</span>{% endif %}</h1>
-  <p class="cabecalho__intro">Mão de obra. Nesta tela você define o cargo e as <b>3 pesquisas de salário</b> que justificam o valor no plano. As regras da SEJC:
+  <p class="cabecalho__intro">Mão de obra. Nesta tela você define o cargo e as <b>3 pesquisas de salário</b> que justificam o valor no plano. As regras ({{ orgao.rotulo() }}):
     3 empresas diferentes, identificadas pelo nome e pelo CNPJ de <b>quem contrata</b> (nunca do site de vagas); quando a vaga informa uma faixa, vale o
     <b>menor valor</b>; a pesquisa vale por {{ p.config.validade_dias }} dias.</p>
 </header>

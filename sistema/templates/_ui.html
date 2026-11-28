@@ -73,21 +73,90 @@
 
 {#- pontos_lista(lista, volta): pendências e pontos para revisar de um item, na tela onde se edita, com "Marcar como revisado" ali mesmo
     (pedido da OSC: não precisar ir e voltar da verificação). Os botões usam o formulário #f-revisar do base.html. -#}
+{%- macro botao_revisar(a, volta) -%}
+{%- if a.gravidade == 'atencao' and not removido_em %}
+<button type="button" class="btn btn--secundario" data-revisar="{{ chave_alerta(a) }}" data-acao="marcar" data-volta="{{ volta }}">{{ icone('certo') }}Marcar como revisado</button>
+{%- elif a.gravidade == 'revisado' and not removido_em %}
+<button type="button" class="btn btn--texto" data-revisar="{{ chave_alerta(a) }}" data-acao="desmarcar" data-volta="{{ volta }}">Desfazer</button>
+{%- endif %}
+{%- endmacro -%}
+
+{#- Os pontos da mesma regra ficam juntos: a explicação aparece uma vez e, embaixo, o que é de cada um (pedido de 28/11/2026). -#}
 {%- macro pontos_lista(lista, volta) -%}
 {%- if lista %}
 <ul class="pontos" aria-label="O que a verificação aponta aqui">
-  {%- for a in lista %}
-  <li class="ponto ponto--{{ a.gravidade }}">
-    {{ selo({'erro': 'erro', 'atencao': 'alerta', 'revisado': 'ok'}[a.gravidade], {'erro': 'Pendência', 'atencao': 'Revisar', 'revisado': 'Revisado'}[a.gravidade] ~ ' · ' ~ a.regra) }}
-    <span class="ponto__texto">{{ a.mensagem }} <span class="texto-apoio">({{ regra_texto(a.regra)[0] }})</span></span>
-    {%- if a.gravidade == 'atencao' and not removido_em %}
-    <button type="button" class="btn btn--secundario" data-revisar="{{ chave_alerta(a) }}" data-acao="marcar" data-volta="{{ volta }}">{{ icone('certo') }}Marcar como revisado</button>
-    {%- elif a.gravidade == 'revisado' and not removido_em %}
-    <button type="button" class="btn btn--texto" data-revisar="{{ chave_alerta(a) }}" data-acao="desmarcar" data-volta="{{ volta }}">Desfazer</button>
+  {%- for g in agrupar_alertas(lista) %}
+  {%- set rotulo = {'erro': 'Pendência', 'atencao': 'Revisar', 'revisado': 'Revisado'}[g.gravidade] %}
+  <li class="ponto ponto--{{ g.gravidade }}">
+    {{ selo({'erro': 'erro', 'atencao': 'alerta', 'revisado': 'ok'}[g.gravidade], (rotulo if g.itens|length == 1 else '%d × %s' % (g.itens|length, rotulo)) ~ ' · ' ~ g.regra) }}
+    {%- if g.itens|length == 1 %}{% set a = g.itens[0][0] %}
+    <span class="ponto__texto">{{ a.mensagem }} <span class="texto-apoio">({{ regra_texto(a.regra)[0] }})</span></span>{{ botao_revisar(a, volta) }}
+    {%- else %}
+    <div class="ponto__texto">{% if g.comum %}{{ g.comum }} {% endif %}<span class="texto-apoio">({{ regra_texto(g.regra)[0] }})</span>
+      <ul class="ponto__lista">{% for a, t in g.itens %}<li><span class="linha">{{ (t or a.item) if g.comum else a.mensagem }} {{ botao_revisar(a, volta) }}</span></li>{% endfor %}</ul></div>
     {%- endif %}
   </li>
   {%- endfor %}
 </ul>
+{%- endif %}
+{%- endmacro -%}
+
+{#- vizinhos(p, pid, r): o item anterior e o seguinte do plano, na tela de um cargo ou rubrica (pedido de 28/11/2026: conferir item por item
+    sem voltar à tela do projeto a cada vez). -#}
+{%- macro vizinhos(p, pid, r) -%}
+{%- set itens = p.rubricas|sort(attribute='item') -%}
+{%- set ns = namespace(ant=none, prox=none, achou=false, pos=0) -%}
+{%- for x in itens -%}
+  {%- if ns.achou and ns.prox is none %}{% set ns.prox = x %}{% endif -%}
+  {%- if x.item == r.item %}{% set ns.achou = true %}{% set ns.pos = loop.index %}{% elif not ns.achou %}{% set ns.ant = x %}{% endif -%}
+{%- endfor -%}
+{%- if ns.ant or ns.prox %}
+<nav class="vizinhos" aria-label="Outros itens do plano">
+  <div class="vizinhos__lado">{% if ns.ant %}{% set x = ns.ant %}<a href="/p/{{ pid }}/{{ 'rh' if x.tipo == 'rh' else 'mat' }}/{{ x.item }}" rel="prev" title="Item anterior do plano">
+    <span class="icone-volta" aria-hidden="true">{{ icone('seta') }}</span><span>Item {{ x.item }} — {{ x.cargo if x.tipo == 'rh' else x.descricao }}</span></a>{% endif %}</div>
+  <span class="texto-apoio">Item {{ ns.pos }} de {{ itens|length }} do plano</span>
+  <div class="vizinhos__lado">{% if ns.prox %}{% set x = ns.prox %}<a href="/p/{{ pid }}/{{ 'rh' if x.tipo == 'rh' else 'mat' }}/{{ x.item }}" rel="next" title="Próximo item do plano">
+    <span>Item {{ x.item }} — {{ x.cargo if x.tipo == 'rh' else x.descricao }}</span>{{ icone('seta') }}</a>{% endif %}</div>
+</nav>
+{%- endif %}
+{%- endmacro -%}
+
+{#- carimbo_do_projeto(p, res): a situação geral do projeto num carimbo (pendências, fora do teto, para revisar, pronto). -#}
+{%- macro carimbo_do_projeto(p, res, mini=false) -%}
+{%- if not p.rubricas %}{% set c = ('neutro', 'Em montagem', 'plano vazio') -%}
+{%- elif res.erros %}{% set c = ('erro', 'Pendente', '%d pendência%s' % (res.erros, '' if res.erros == 1 else 's')) -%}
+{%- elif res.saldo != 0 %}{% set c = ('alerta', 'Fora do teto', ('faltam ' ~ res.saldo|brl) if res.saldo > 0 else ((-res.saldo)|brl ~ ' acima')) -%}
+{%- elif res.atencao %}{% set c = ('alerta', 'Revisar', '%d ponto%s' % (res.atencao, '' if res.atencao == 1 else 's')) -%}
+{%- else %}{% set c = ('ok', 'Conferido', 'pronto para enviar') -%}{% endif -%}
+<span class="carimbo carimbo--{{ c[0] }}{% if mini %} carimbo--mini{% endif %}" role="img" aria-label="Situação do projeto: {{ c[1] }}, {{ c[2] }}">
+  <span class="carimbo__grande" aria-hidden="true">{{ c[1] }}</span>{% if not mini %}<span class="carimbo__pequeno" aria-hidden="true">{{ c[2] }}</span>{% endif %}</span>
+{%- endmacro -%}
+
+{#- regua_do_teto(p, res): quanto do teto o plano já usa. mini = só a barra (página inicial). -#}
+{%- macro regua_do_teto(p, res, mini=false) -%}
+{%- set teto = p.teto or 0 -%}
+{%- set pct = (res.total * 100.0 / teto) if teto else 0 -%}
+{%- set escala = [pct, 100]|max -%}
+{%- set cheio = ([pct, 100]|min) * 100.0 / escala -%}
+{%- set marca = 10000.0 / escala -%}
+{%- set trilho -%}
+<div class="regua__trilho" role="img" aria-label="O total do plano é {{ '%.1f'|format(pct)|replace('.', ',') }}% do teto">
+  <span class="regua__cheio{% if res.saldo == 0 and res.total %} regua__cheio--fechado{% endif %}" style="width: {{ '%.2f'|format(cheio) }}%"></span>
+  {%- if pct > 100 %}<span class="regua__excesso" style="left: {{ '%.2f'|format(marca) }}%; width: {{ '%.2f'|format(100 - marca) }}%"></span>{% endif %}
+  <span class="regua__teto" style="left: {{ '%.2f'|format(marca) }}%"></span></div>
+{%- endset -%}
+{%- if mini %}{{ trilho }}{% else -%}
+<section class="regua" aria-label="Resumo do orçamento">
+  <dl class="regua__numeros">
+    <div class="regua__num"><dt>Teto do projeto</dt><dd>{{ p.teto|brl }}<small>valor que o plano precisa fechar</small></dd></div>
+    <div class="regua__num"><dt>Total do plano</dt><dd>{{ res.total|brl }}<small>{{ '%.1f'|format(pct)|replace('.', ',') }}% do teto</small></dd></div>
+    <div class="regua__num regua__num--{{ 'ok' if res.saldo == 0 else 'erro' }}"><dt>Diferença para o teto</dt><dd>{{ res.saldo|brl }}
+      <small>{{ 'plano fechado no teto' if res.saldo == 0 else ('falta para chegar ao teto' if res.saldo > 0 else 'acima do teto') }}</small></dd></div>
+    <div class="regua__num regua__num--conta regua__num--{{ 'erro' if res.erros else 'ok' }}"><dt>Pendências</dt><dd>{{ res.erros }}<small>bloqueiam o envio</small></dd></div>
+    <div class="regua__num regua__num--conta{% if res.atencao %} regua__num--alerta{% endif %}"><dt>Para revisar</dt><dd>{{ res.atencao }}<small>não bloqueiam, mas confira</small></dd></div>
+  </dl>
+  {{ trilho }}
+</section>
 {%- endif %}
 {%- endmacro -%}
 

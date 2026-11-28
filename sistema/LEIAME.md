@@ -2,6 +2,29 @@
 
 Monta e confere a **Grade Comparativa** e o **Plano de Aplicação** de projetos sociais para o órgão que vai analisá-los. Já vem com as regras estabelecidas pela Secretaria da Justiça e Cidadania de SP (SEJC) (o levantamento está em [../FASE0_SEJC.md](../FASE0_SEJC.md)); as de qualquer outro órgão são cadastradas pela tela "Órgãos". As decisões da OSC e os testes que justificam cada regra estão em [../FASE1B_RESULTADOS.md](../FASE1B_RESULTADOS.md).
 
+## Visual novo "livro-razão" e ajustes de uso (28/11/2026) — `tests/test_livro_razao.py`, detalhes em [INTERFACE.md §15](INTERFACE.md)
+
+O sistema ganhou um visual próprio, pensado para o que ele é: uma mesa de conferência de orçamento. Papel quadriculado no fundo, **menu lateral**
+verde-escuro com pesponto (a lombada de um livro-caixa), **carimbo** com a situação do projeto, **marca-texto** amarelo no valor que vai para o plano,
+**régua do teto** e o traço duplo da contabilidade nos totais. Fontes do próprio Windows (Bahnschrift e Segoe UI): continua funcionando sem internet.
+O símbolo novo é um recibo com as 3 cotações (a escolhida em verde), também na aba do navegador.
+
+| Problema encontrado | O que mudou |
+|---|---|
+| A verificação listava as pendências da diligência uma a uma (dezenas de linhas), cada uma com o mesmo parágrafo | Os pontos são **agrupados pela regra** (`app.agrupar_alertas`): a explicação aparece uma vez ("Em todos: …") e cada linha fica só com o que é dela (qual pesquisa, qual empresa). Grupo grande vem fechado; o da R18 traz o botão "Guardar de novo os comprovantes". Na tela do item, a mesma coisa: "3 × Pendência · R18" com a lista das pesquisas |
+| A barra de abas do projeto não cabia numa linha (1378 px de abas para 1125 px de tela) e sumia ao rolar | As partes do projeto foram para o **menu lateral**, logo abaixo de "Projetos", sempre à vista — também nas telas de cargo, rubrica, CNPJs, Metas e Histórico (no cargo, "Mão de obra" fica marcada) |
+| Para conferir item por item era preciso voltar à tela do projeto a cada vez | Telas de cargo e rubrica com **item anterior / seguinte** ("Item 3 de 8 do plano") |
+| Página inicial: só uma tabela com nome e data | Uma **pasta por projeto**, inteira clicável, com o órgão, o proponente, a régua do teto, o carimbo e as pendências; botão "Novo projeto" no alto |
+| Três botões de baixar sempre em destaque | "Baixar tudo para a Secretaria (.zip)" + **"Outros formatos"** (planilhas, PDF, Excel de conferência) |
+| Ctrl+S abria o "Salvar página como" do navegador (o mesmo problema dos arquivos .htm do Alt + clique) | **Ctrl+S salva a tela e continua nela**; a dica aparece na barra de salvar |
+| Textos desatualizados: "a faixa do alto diz a quantidade" (o comprovante não tem mais faixa), "regras da SEJC" no guia e no rodapé de um sistema que serve a qualquer órgão, passo "Exporte o Excel" que na verdade baixa o pacote | Textos corrigidos: o comprovante é a página inteira; "regras do órgão"; passo 6 = "Baixe o pacote para a Secretaria" |
+| A tela da IA mandava ler `GEMINI_PASSO_A_PASSO.md`, arquivo que não vem com o sistema | O passo a passo ("Como ligar a IA") está na própria tela da IA |
+| Nome da loja embaixo do preço alargava a coluna e empurrava "Valor no plano" para fora da tabela | O nome quebra a linha dentro da coluna |
+| Título da aba começava por "Orça.AI ·", e com várias abas abertas não dava para saber qual era qual | O nome da tela vem primeiro ("Item 3 — Cozinheira · Orça.AI") |
+
+Varredura técnica (todas as telas da cópia dos dados, só leitura): nenhum link quebrado, nenhum `id` repetido, nenhum campo sem rótulo. Contraste
+conferido nos dois temas (ver INTERFACE.md §15).
+
 ## Modelo pronto de órgão: SMDHC, pelo Guia de Emendas Parlamentares 2025 (27/11/2026) — `orgaos.modelo_smdhc`, `tests/test_smdhc.py`
 
 A OSC trouxe o "Guia de Emendas Parlamentares 2025" da Secretaria Municipal de Direitos Humanos e Cidadania (Prefeitura de São Paulo). É
@@ -401,7 +424,7 @@ As telas foram refeitas para que qualquer pessoa consiga usar sem treinamento. D
 | **CNPJ do empregador automático** | Primeiro a **base oficial da Receita** (nome único no Brasil ou no município da vaga); depois internet + site oficial. Travas: empresa estrangeira, outra UF e homônimos. Na dúvida, o sistema não escolhe e passa para a próxima vaga |
 | **Banco de vagas** | Cada vaga boa fica guardada, com PDF, por 180 dias. Coleta diária automática para os cargos com menos de 3 vagas |
 | **Base da Receita local** | Atualização mensal automática (~6,4 GB de download), fora do OneDrive, em `%LOCALAPPDATA%\OrcamentoOSC\receita` |
-| **IA gratuita (Gemini)** | Só nos casos de dúvida: confirmar o mesmo produto sem EAN e escolher a troca mais razoável. A chave vem do Windows ([../GEMINI_PASSO_A_PASSO.md](../GEMINI_PASSO_A_PASSO.md)); cada resposta fica registrada. Opção reprovada pela IA aparece na proposta com o motivo |
+| **IA gratuita (Gemini)** | Só nos casos de dúvida: confirmar o mesmo produto sem EAN e escolher a troca mais razoável. A chave vem do Windows (passo a passo na tela **IA** do sistema, em "Como ligar a IA"); cada resposta fica registrada. Opção reprovada pela IA aparece na proposta com o motivo |
 | **Grade com fornecedor por item** | O Excel traz o fornecedor e o CNPJ de cada preço, subitem a subitem (formato da grade aceita no Parecer 8) |
 
 ## Como usar
@@ -411,7 +434,7 @@ As telas foram refeitas para que qualquer pessoa consiga usar sem treinamento. D
 4. No projeto:
    - **Pesquisar tudo automaticamente**;
    - ou, em cada rubrica, **Pesquisar produtos** (proposta → Aplicar) e, em cada cargo, **Buscar vagas**.
-5. Confira as pendências na tela, **Feche no teto** e **Exporte o Excel**.
+5. Confira as pendências na tela, **Feche no teto** e **Baixe o pacote para a Secretaria**. Atalho: **Ctrl+S** salva a tela em que você está.
 
 Os dados ficam em `sistema/dados/`, com cópia na nuvem pelo OneDrive. Base da Receita, cache das buscas e navegador ficam em `%LOCALAPPDATA%\OrcamentoOSC`, fora do OneDrive.
 
@@ -423,7 +446,7 @@ Os dados ficam em `sistema/dados/`, com cópia na nuvem pelo OneDrive. Base da R
 - Item sem nenhum produto igual em 3 lojas, nem parecido, nem da categoria da rubrica: fica com pendência para a sua decisão.
 
 ## Testes
-`python -m pytest -q tests`: 284 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
+`python -m pytest -q tests`: 289 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
 - o caso real do Parecer 8;
 - os casos-armadilha de identidade de produto;
 - o título exato das vagas;

@@ -124,7 +124,41 @@ def ia_estado():
         return dict(chave=False, situacao='sem_chave', rotulo='sem chave', hoje=0, esgotados=[], por_tipo=[], sessao={}, falha=None, ultima=None, modelo=None)
 
 
-tpl.env.globals.update(ICONES=ICONES, tarefas_ativas=tarefas_ativas, periodo_texto=periodo_texto, ia_estado=ia_estado)
+def _sufixo_comum(textos):
+    """O final que todos os textos têm igual, a partir do começo de uma palavra (nunca corta uma palavra ao meio)."""
+    a = min(textos, key=len)
+    n = 0
+    while n < len(a) and all(t[len(t) - n - 1] == a[len(a) - n - 1] for t in textos):
+        n += 1
+    suf = a[len(a) - n:] if n else ''
+    if suf and not all(len(t) == len(suf) or not t[len(t) - len(suf) - 1].isalnum() for t in textos) or (suf and suf[0].isalnum() is False):
+        i = suf.find(' ')
+        suf = suf[i + 1:] if i >= 0 else ''
+    return suf
+
+
+def agrupar_alertas(alertas):
+    """Os pontos da verificação agrupados pela regra, na ordem em que aparecem (pedido de 28/11/2026: dezenas de pendências quase iguais viravam
+    uma lista enorme com o mesmo texto repetido). O trecho que se repete em todos os pontos do grupo — a explicação da regra — vai uma vez só para
+    `comum`; cada ponto fica só com o que é dele (qual pesquisa, qual empresa). Devolve [dict(regra, gravidade, itens=[(alerta, texto)], comum)]."""
+    grupos = {}
+    for a in alertas:
+        grupos.setdefault((a.regra, a.gravidade), []).append(a)
+    saida = []
+    for (regra, grav), lista in grupos.items():
+        textos = [a.mensagem or '' for a in lista]
+        comum, proprios = '', textos
+        if len(textos) > 1:
+            suf = _sufixo_comum(textos)
+            if len(suf) >= 40:
+                comum = suf.strip(' :;,.—-')
+                comum = comum[:1].upper() + comum[1:]
+                proprios = [t[:len(t) - len(suf)].rstrip(' :;,—-') for t in textos]
+        saida.append(dict(regra=regra, gravidade=grav, itens=list(zip(lista, proprios)), comum=comum))
+    return saida
+
+
+tpl.env.globals.update(ICONES=ICONES, tarefas_ativas=tarefas_ativas, periodo_texto=periodo_texto, ia_estado=ia_estado, agrupar_alertas=agrupar_alertas)
 
 
 def cent(s):
@@ -172,12 +206,12 @@ def guia_do_projeto(p, res):
              texto=f'{com_comp} de {len(cnpjs)} empresas com o comprovante oficial da Receita Federal.' if cnpjs else 'As empresas aparecem aqui depois das pesquisas.'),
         dict(chave='pendencias', feito=tem_plano and res['erros'] == 0, titulo='Resolva as pendências',
              texto=(f'{res["erros"]} pendência(s) que bloqueiam o envio e {res["atencao"]} ponto(s) para revisar.' if res['erros'] or res['atencao'] else
-                    'Nenhuma pendência encontrada pelas regras da SEJC.')),
+                    'Nenhuma pendência encontrada pelas regras do órgão.')),
         dict(chave='teto', feito=tem_plano and res['saldo'] == 0, titulo='Feche o plano no teto',
              texto=('O total do plano é exatamente o teto.' if tem_plano and res['saldo'] == 0 else
                     f'O total passa do teto em {brl(-res["saldo"])}.' if res['saldo'] < 0 else f'Faltam {brl(res["saldo"])} para o total chegar ao teto.')),
-        dict(chave='exportar', feito=False, titulo='Exporte o Excel',
-             texto='Gera a Grade Comparativa e o Plano de Aplicação no formato aceito pela SEJC.'),
+        dict(chave='exportar', feito=False, titulo='Baixe o pacote para a Secretaria',
+             texto='Um arquivo .zip com as planilhas (Plano de Aplicação, cronogramas e Comparativo de Preço) e os comprovantes de cada pesquisa, no formato do órgão.'),
     ]
     atual = next((x['chave'] for x in passos if not x['feito']), 'exportar')
     for x in passos:
@@ -446,10 +480,28 @@ async def projeto_removido(request: Request, call_next):
     return await call_next(request)
 
 
+_FICHAS = {}
+
+
+def ficha_do_projeto(x):
+    """O que a pasta do projeto mostra na página inicial: órgão, proponente, a régua do teto e o carimbo da situação. Calculado uma vez por versão
+    (e por dia, porque a validade das pesquisas conta os dias); se der erro, a pasta aparece só com o nome."""
+    chave = (x['id'], x['versoes'], dt.date.today().isoformat())
+    if chave not in _FICHAS:
+        try:
+            p, _ = db.carregar(x['id'])
+            _, status = situacao_dos_cnpjs(p)
+            res = resumo(p, verificar(p, status))
+            _FICHAS[chave] = dict(p=p, res=res, orgao=orgaos.do_projeto(p).rotulo())
+        except Exception:
+            _FICHAS[chave] = None
+    return _FICHAS[chave]
+
+
 @app.get('/', response_class=HTMLResponse)
 def inicio(request: Request, msg: str = ''):
     from orcamento import cnpj_base, ia
-    return tpl.TemplateResponse(request, 'index.html', dict(projetos=db.listar(), removidos=db.listar(removidos=True), msg=msg,
+    return tpl.TemplateResponse(request, 'index.html', dict(projetos=db.listar(), removidos=db.listar(removidos=True), msg=msg, ficha=ficha_do_projeto,
                                                             orgaos_lista=orgaos.listar(), orgao_padrao=orgaos.padrao(),
                                                             base=cnpj_base.situacao(), ia_ok=ia.disponivel(),
                                                             rodando=[t for t in tarefas.listar(limite=10) if t['estado'] in ('rodando', 'na fila')]))

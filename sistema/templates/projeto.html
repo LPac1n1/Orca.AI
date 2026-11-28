@@ -18,7 +18,11 @@
 {# =================================================================== VISÃO GERAL #}
 <section id="visao" data-secao aria-labelledby="t-visao">
   <div class="secao__titulo"><h2 id="t-visao">O que fazer agora</h2></div>
-  <p class="secao__intro">O orçamento fica pronto em 6 passos. O passo em destaque é o próximo; os marcados com ✓ já estão concluídos.</p>
+  <p class="secao__intro">O orçamento fica pronto em 6 passos. O passo em amarelo é o próximo; os marcados com ✓ já estão concluídos.</p>
+  {% set n_feitos = guia|selectattr('feito')|list|length %}
+  <div class="linha" style="margin-bottom: var(--esp-4)">
+    <div class="trilha-resumo" style="margin: 0; flex: 1 1 240px" aria-hidden="true">{% for x in guia %}<span class="{{ 'feito' if x.feito else ('atual' if x.atual else '') }}"></span>{% endfor %}</div>
+    <span class="texto-apoio">{{ n_feitos }} de {{ guia|length }} passos concluídos</span></div>
   {{ tarefas_em_andamento(tarefas_rodando) }}
   <ol class="passos">
     {% for x in guia %}
@@ -39,7 +43,7 @@ Pode levar de 30 minutos a algumas horas. O andamento aparece na tela e você po
             <button class="btn {{ 'btn--primario' if x.atual else 'btn--secundario' }}" {% if not cargos and not materiais %}disabled data-desabilitado{% endif %}>{{ icone('busca') }}Pesquisar tudo automaticamente</button></form>
           {% if cargos or materiais %}<a class="btn btn--texto" href="/p/{{ pid }}/zerar-pesquisas" title="Apaga as vagas e os preços já pesquisados e pesquisa tudo de novo, com os mesmos itens. Você vê o que vai sair antes de confirmar.">{{ icone('desfazer') }}Apagar as pesquisas e refazer do zero</a>{% endif %}
           {{ ajuda('Pesquisar tudo', 'Para cada cargo: 3 vagas de empresas diferentes e com CNPJ ativo, primeiro com o título exato e, se faltar, com os títulos similares aceitos na tela do cargo. Para cada item: o mesmo produto em 3 lojas de empresas diferentes, as mais baratas. Sistemas: pelas ferramentas de referência. Cada pesquisa fica com o comprovante em PDF.') }}
-          {% if n_antigos %}<form method="post" action="/p/{{ pid }}/comprovantes/refazer" data-confirmar="Guardar de novo {{ n_antigos }} comprovante(s)?"
+          {% if n_antigos %}<form method="post" action="/p/{{ pid }}/comprovantes/refazer" id="f-comprovantes-refazer" data-confirmar="Guardar de novo {{ n_antigos }} comprovante(s)?"
                 data-confirmar-texto="A Secretaria não aceita mais os comprovantes no formato antigo (faixa amarela por cima da página e só as primeiras páginas). O sistema abre de novo cada página — a mesma loja, o mesmo produto, a mesma vaga — e guarda a página inteira, como o navegador imprime, com o site, a data e o horário.
 
 Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o cronograma acompanham. Pode levar de 20 minutos a uma hora."
@@ -103,7 +107,7 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
   {% if cargos %}
   <div class="tabela-rolagem">
     <table class="tabela tabela--cartoes">
-      <thead><tr><th scope="col">Cargo</th><th scope="col">Carga</th><th scope="col" style="min-width: 270px">As 3 pesquisas</th>
+      <thead><tr><th scope="col" class="col-item">Cargo</th><th scope="col">Carga</th><th scope="col" style="min-width: 270px">As 3 pesquisas</th>
         <th scope="col" class="n">Média</th><th scope="col" class="n">Máximo mensal</th><th scope="col" class="n">Valor mensal no plano</th><th scope="col" class="n">Total</th><th scope="col">Situação</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
       <tbody>
       {% for r in cargos %}
@@ -115,7 +119,7 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
         <td data-rotulo="Carga">{{ r.horas_mes }} h por mês<div class="texto-apoio">durante {{ r.meses }} meses{% if r.faixa_pretendida %} · faixa pretendida {{ r.faixa_pretendida|brl }}{% endif %}</div></td>
         <td data-rotulo="As 3 pesquisas">{% for q in r.pesquisas %}<div>{{ (q.valor or q.faixa_min)|brl }} · {{ q.nome or 'empresa não informada' }} {{ cnpj_situacao(q.cnpj) }}</div>{% else %}<span class="texto-apoio">nenhuma pesquisa ainda</span>{% endfor %}</td>
         <td class="n" data-rotulo="Média">{{ media_rh(r)|brl }}</td><td class="n" data-rotulo="Máximo mensal">{{ mx[0]|brl }}</td>
-        <td class="n" data-rotulo="Valor mensal no plano"><b>{{ r.valor_mensal_plano|brl }}</b>{% if r.quantidade > 1 %}<div class="texto-apoio">por profissional{% if r.valor_mensal_plano %}<br>
+        <td class="n" data-rotulo="Valor mensal no plano"><b class="marca-texto">{{ r.valor_mensal_plano|brl }}</b>{% if r.quantidade > 1 %}<div class="texto-apoio">por profissional{% if r.valor_mensal_plano %}<br>
             {{ r.quantidade }} × = {{ (r.valor_mensal_plano * r.quantidade)|brl }} por mês{% endif %}</div>{% endif %}</td>
         <td class="n" data-rotulo="Total">{{ total_rubrica(r)|brl }}{% if r.quantidade > 1 %}<div class="texto-apoio">{{ r.quantidade }} × {{ r.meses }} meses</div>{% endif %}</td><td data-rotulo="Situação">{{ situacao(st('Item %d' % r.item)) }}</td>
         <td class="acoes"><a class="btn btn--secundario" href="/p/{{ pid }}/rh/{{ r.item }}">{{ icone('editar') }}Editar<span class="so-leitor"> o item {{ r.item }}, {{ r.cargo }}</span></a></td>
@@ -166,7 +170,7 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
     <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Itens e preços do item {{ r.item }}">
       <table class="tabela">
         {% set proprias = r.subitens|selectattr('fontes')|list %}{# itens com as suas próprias lojas: o cabeçalho não pode trazer o nome de uma loja só #}
-        <thead><tr><th scope="col">Item da rubrica</th><th scope="col" class="n">Quantidade</th>
+        <thead><tr><th scope="col" class="col-item">Item da rubrica</th><th scope="col" class="n">Quantidade</th>
           {% for f in r.fontes %}<th scope="col" class="n">{% if proprias or not f.nome %}Pesquisa {{ loop.index }}{% else %}{{ f.nome }}{% if f.cnpj %}<div class="texto-apoio">{{ f.cnpj|cnpj }} {{ cnpj_situacao(f.cnpj) }}</div>{% endif %}{% endif %}</th>{% endfor %}
           <th scope="col" class="n">Média</th><th scope="col" class="n">Valor no plano</th><th scope="col">Situação</th></tr></thead>
         <tbody>
@@ -176,7 +180,7 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
             {% if s.confirmacao %}<div style="margin-top: var(--esp-1)">{% if s.confirmacao == 'EAN nas 3 lojas' %}{{ selo('ok', 'Mesmo código de barras nas 3 lojas') }}{% else %}{{ selo('neutro', 'Confirmado por: ' ~ s.confirmacao, quebra=true) }}{% endif %}</div>{% endif %}</th>
           <td class="n">{{ s.qtd }}</td>
           {% for v in s.precos %}<td class="n">{{ v|brl }}{% if s.fontes|length == 3 %}<div class="texto-apoio">{{ fs[loop.index0].plataforma or fs[loop.index0].nome }}</div>{% endif %}</td>{% endfor %}
-          <td class="n">{{ media_subitem(s)|brl }}</td><td class="n"><b>{{ s.valor_plano|brl }}</b>{% if s.qtd > 1 and s.valor_plano %}<div class="texto-apoio">{{ s.qtd }} × = {{ (s.valor_plano * s.qtd)|brl }} por mês</div>{% endif %}</td>
+          <td class="n">{{ media_subitem(s)|brl }}</td><td class="n"><b class="marca-texto">{{ s.valor_plano|brl }}</b>{% if s.qtd > 1 and s.valor_plano %}<div class="texto-apoio">{{ s.qtd }} × = {{ (s.valor_plano * s.qtd)|brl }} por mês</div>{% endif %}</td>
           <td>{{ situacao(st('Item %d – %s / %s' % (r.item, r.descricao, s.descricao))) }}</td></tr>
         {% endfor %}
         </tbody>
@@ -234,6 +238,7 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
     <summary>{{ nome }} <span class="contador {{ 'contador--erro' if g == 'erro' else ('contador--alerta' if g == 'atencao' else ('contador--ok' if g == 'revisado' else '')) }}">{{ lista|length }}</span>
       <span class="texto-apoio" style="font-weight: var(--peso-normal)">{{ explica }}</span></summary>
     {% set em_massa = g in ('atencao', 'revisado') and not removido_em %}
+    {% set grupos = agrupar_alertas(lista) %}
     {% if em_massa %}<form method="post" action="/p/{{ pid }}/revisar" data-lista-revisar>
       <input type="hidden" name="acao" value="{{ 'marcar' if g == 'atencao' else 'desmarcar' }}">
       <div class="linha" style="padding: var(--esp-3) var(--esp-4) 0">
@@ -241,22 +246,35 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
         <button class="btn {{ 'btn--primario' if g == 'atencao' else 'btn--secundario' }}" data-aguarde="Gravando…">{% if g == 'atencao' %}{{ icone('certo') }}Marcar os selecionados como revisados{% else %}{{ icone('desfazer') }}Voltar os selecionados para "Para revisar"{% endif %}</button>
         <span class="texto-apoio">{% if g == 'atencao' %}Você também pode marcar na própria tela do item ("Conferir"): cada ponto aparece lá, com o mesmo botão.{% endif %}</span>
       </div>{% endif %}
-    <div class="tabela-rolagem" style="border: 0; border-radius: 0">
-      <table class="tabela tabela--cartoes">
-        <thead><tr>{% if em_massa %}<th scope="col"><span class="so-leitor">Selecionar</span></th>{% endif %}<th scope="col">Regra</th><th scope="col">Onde</th><th scope="col">O que foi encontrado</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
-        <tbody>
-        {% for a in lista %}{% set url = link_alerta(a) %}
-        <tr>{% if em_massa %}<td data-rotulo="Selecionar"><input type="checkbox" name="chave" value="{{ chave_alerta(a) }}" aria-label="Selecionar: {{ a.regra }}, {{ a.item }}"></td>{% endif %}
-          <td data-rotulo="Regra">{{ selo(tipo, a.regra) }}<div class="texto-apoio">{{ regra_texto(a.regra)[0] }} ({{ regra_texto(a.regra)[1] }})</div></td>
-          <td data-rotulo="Onde">{{ a.item }}</td><td data-rotulo="O que foi encontrado">{{ a.mensagem }}</td>
-          <td class="acoes"><div class="linha linha--fim">
-            {% if url and g in ('erro', 'atencao') %}<a class="btn btn--secundario" href="{{ url }}">{{ 'Corrigir' if g == 'erro' else 'Conferir' }}<span class="so-leitor">: {{ a.item }}</span></a>{% endif %}
-            {% if em_massa %}
-            <button class="btn {{ 'btn--secundario' if g == 'atencao' else 'btn--texto' }}" name="uma" value="{{ chave_alerta(a) }}">{% if g == 'atencao' %}{{ icone('certo') }}Marcar como revisado{% else %}{{ icone('desfazer') }}Voltar para "Para revisar"{% endif %}<span class="so-leitor">: {{ a.regra }}, {{ a.item }}</span></button>
-            {% endif %}</div></td></tr>
-        {% endfor %}
-        </tbody>
-      </table>
+    <div class="regras-grupo">
+    {% for grp in grupos %}{% set texto_regra = regra_texto(grp.regra) %}
+      <details class="regra-bloco regra-bloco--{{ g }}" {% if grupos|length == 1 or grp.itens|length <= 6 %}open{% endif %}>
+        <summary>{{ selo(tipo, grp.regra) }}<span class="regra-bloco__titulo">{{ texto_regra[0] }}<small class="texto-apoio">{{ texto_regra[1] }}</small></span>
+          <span class="regra-bloco__qtd" title="{{ grp.itens|length }} ponto(s) desta regra">{{ grp.itens|length }}</span></summary>
+        <div class="regra-bloco__corpo">
+          {% if grp.comum %}<p class="regra-bloco__comum"><b>Em todos:</b> {{ grp.comum }}</p>{% endif %}
+          {% if grp.regra == 'R18' and n_antigos and g == 'erro' %}<div class="linha"><button class="btn btn--primario" form="f-comprovantes-refazer">{{ icone('pdf') }}Guardar de novo os comprovantes ({{ n_antigos }})</button>
+            <span class="texto-apoio">Resolve de uma vez os comprovantes no formato antigo.</span></div>{% endif %}
+          {% if em_massa and grp.itens|length > 1 %}<label class="escolha"><input type="checkbox" data-selecionar-todos><span class="escolha__texto">Selecionar os {{ grp.itens|length }} desta regra</span></label>{% endif %}
+          <div class="tabela-rolagem">
+            <table class="tabela tabela--cartoes tabela--densa">
+              <thead><tr>{% if em_massa %}<th scope="col"><span class="so-leitor">Selecionar</span></th>{% endif %}<th scope="col">Onde</th><th scope="col">{{ 'O que é de cada um' if grp.comum else 'O que foi encontrado' }}</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+              <tbody>
+              {% for a, proprio in grp.itens %}{% set url = link_alerta(a) %}
+              <tr>{% if em_massa %}<td data-rotulo="Selecionar"><input type="checkbox" name="chave" value="{{ chave_alerta(a) }}" aria-label="Selecionar: {{ a.regra }}, {{ a.item }}"></td>{% endif %}
+                <td data-rotulo="Onde">{{ a.item }}</td><td data-rotulo="O que foi encontrado">{{ proprio if grp.comum else a.mensagem }}</td>
+                <td class="acoes"><div class="linha linha--fim">
+                  {% if url and g in ('erro', 'atencao') %}<a class="btn btn--secundario" href="{{ url }}">{{ 'Corrigir' if g == 'erro' else 'Conferir' }}<span class="so-leitor">: {{ a.item }}</span></a>{% endif %}
+                  {% if em_massa %}
+                  <button class="btn {{ 'btn--secundario' if g == 'atencao' else 'btn--texto' }}" name="uma" value="{{ chave_alerta(a) }}">{% if g == 'atencao' %}{{ icone('certo') }}Marcar como revisado{% else %}{{ icone('desfazer') }}Voltar para "Para revisar"{% endif %}<span class="so-leitor">: {{ a.regra }}, {{ a.item }}</span></button>
+                  {% endif %}</div></td></tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    {% endfor %}
     </div>
     {% if em_massa %}</form>{% endif %}
   </details>
@@ -324,8 +342,8 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
             Nada é trocado sem você escolher.</small></span></label>
       <fieldset class="sem-borda" style="margin-top: var(--esp-3)"><legend class="campo__rotulo">Comprovante de cada preço</legend>
         <label class="escolha"><input type="radio" name="comprovante" value="pagina" {% if p.config.comprovante != 'carrinho' %}checked{% endif %}>
-          <span class="escolha__texto">A página do produto na loja <small>Um PDF por produto, com o nome, a foto e o preço. A faixa do alto diz a quantidade do plano, o
-            preço unitário e o total. O carrinho da loja só é usado quando a página não mostra o preço que vale para o seu CEP.</small></span></label>
+          <span class="escolha__texto">A página do produto na loja <small>Um PDF por produto, com a página inteira como o navegador imprime: o nome, a foto, o preço,
+            o site, a data e o horário, sem nada por cima. O carrinho da loja só é usado quando a página não mostra o preço que vale para o seu CEP.</small></span></label>
         <label class="escolha"><input type="radio" name="comprovante" value="carrinho" {% if p.config.comprovante == 'carrinho' %}checked{% endif %}>
           <span class="escolha__texto">O carrinho da loja, quando ela tiver <small>Mostra a quantidade e o total calculados pela própria loja, mas vem com as
             vitrines e os avisos do carrinho. Lojas sem carrinho continuam com a página do produto.</small></span></label>
@@ -340,7 +358,7 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
       <legend>Inteligência artificial</legend>
       <label class="escolha"><input type="checkbox" name="usar_ia" value="1" {% if p.config.usar_ia %}checked{% endif %}>
         <span class="escolha__texto">Usar a IA gratuita (Gemini) nos casos de dúvida <small>Por exemplo, para confirmar que dois anúncios são o mesmo produto. Cada resposta fica registrada.</small></span></label>
-      <p>{% if ia_ok %}{{ selo('ok', 'Chave encontrada neste computador') }}{% else %}{{ selo('alerta', 'Sem chave: veja o arquivo GEMINI_PASSO_A_PASSO.md') }}{% endif %}
+      <p>{% if ia_ok %}{{ selo('ok', 'Chave encontrada neste computador') }}{% else %}{{ selo('alerta', 'Sem chave neste computador') }} <a class="texto-apoio" href="/ia#ligar">Como ligar a IA</a>{% endif %}
         {% set ia = ia_estado() %}{% if ia.situacao == 'esgotada' %}{{ selo('alerta', 'A cota gratuita de hoje acabou') }}{% elif ia.situacao == 'parcial' %}{{ selo('info', 'Parte da cota de hoje acabou') }}{% endif %}
         <a class="texto-apoio" href="/ia">Ver o uso da IA hoje ({{ ia.hoje }} resposta(s))</a></p>
     </fieldset>

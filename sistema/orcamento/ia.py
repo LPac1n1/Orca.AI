@@ -1,6 +1,6 @@
 """IA gratuita (Google Gemini, camada gratuita) como APOIO às decisões em dúvida (decisão D12 da OSC).
 
-- A chave é lida da variável de ambiente GEMINI_API_KEY (criada pela própria OSC; ver GEMINI_PASSO_A_PASSO.md). Nunca é exibida ou gravada.
+- A chave é lida da variável de ambiente GEMINI_API_KEY (criada pela própria OSC; passo a passo na tela IA do sistema, em "Como ligar a IA"). Nunca é exibida ou gravada.
 - As REGRAS decidem; a IA só é consultada nos casos 🟡 e a resposta fica registrada (pergunta, resposta, modelo, data).
 - Só dados públicos são enviados (nomes de produtos anunciados, nome e atividade de empresas). Na camada gratuita o Google pode usar
   o conteúdo para melhorar os produtos dele.

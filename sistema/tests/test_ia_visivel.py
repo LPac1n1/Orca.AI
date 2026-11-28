@@ -35,7 +35,7 @@ def test_estado_da_ia_sem_chave_pronta_parte_da_cota_e_cota_esgotada(cliente, mo
     e = ia.estado()
     assert (e['chave'], e['situacao'], e['rotulo'], e['hoje']) == (False, 'sem_chave', 'sem chave', 0)
     pag = cliente.get('/ia').text
-    assert 'Sem chave neste computador' in pag and 'nenhuma pesquisa está usando a IA' in pag and 'GEMINI_PASSO_A_PASSO.md' in pag
+    assert 'Sem chave neste computador' in pag and 'nenhuma pesquisa está usando a IA' in pag and 'Como ligar a IA' in pag and 'GEMINI_API_KEY' in pag and 'id="ligar" open' in pag   # o passo a passo fica no próprio sistema
     assert 'href="/ia"' in cliente.get('/').text and 'sem chave' in cliente.get('/').text            # o indicador está no topo de todas as telas
     ia = _ia(monkeypatch)
     assert ia.estado()['situacao'] == 'pronta' and ia.estado()['modelo'] == 'm1'

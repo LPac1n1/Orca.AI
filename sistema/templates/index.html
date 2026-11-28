@@ -1,47 +1,65 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icone, selo, ajuda, campo, tarefas_em_andamento %}
+{% from "_ui.html" import icone, selo, ajuda, campo, tarefas_em_andamento, carimbo_do_projeto, regua_do_teto %}
 {% block titulo %}Projetos{% endblock %}
 {% block corpo %}
-<header class="cabecalho">
-  <h1>Projetos</h1>
-  <p class="cabecalho__intro">Cada projeto reúne o <b>Plano de Aplicação</b> e a <b>Grade Comparativa</b> de um orçamento para a SEJC. Abra um projeto para
-    pesquisar vagas e preços, conferir as pendências e baixar tudo pronto para a Secretaria.</p>
+<header class="cabecalho cabecalho__linha">
+  <div>
+    <p class="cabecalho__sobre">Mesa de orçamentos</p>
+    <h1>Projetos</h1>
+    <p class="cabecalho__intro">Cada projeto reúne o <b>Plano de Aplicação</b> e a <b>Grade Comparativa</b> de um orçamento. Abra um projeto para
+      pesquisar vagas e preços, conferir as pendências e baixar tudo pronto para a Secretaria.</p>
+  </div>
+  <a class="btn btn--primario" href="#novo-projeto">{{ icone('mais') }}Novo projeto</a>
 </header>
 
 {% if msg %}<div class="aviso aviso--info" role="status">{{ icone('info') }}<div class="aviso__corpo">{{ msg }}</div>
   <button type="button" class="aviso__fechar" data-fechar aria-label="Fechar este aviso">{{ icone('fechar') }}</button></div>{% endif %}
 {{ tarefas_em_andamento(rodando) }}
 
-<section class="cartao cartao--plano" data-dispensar="guia-inicio" aria-labelledby="guia-titulo">
+<section class="cartao" data-dispensar="guia-inicio" aria-labelledby="guia-titulo">
   <div class="cartao__titulo linha--entre">
     <h2 id="guia-titulo">Primeira vez aqui? Veja como funciona</h2>
     <button type="button" class="btn btn--texto" data-dispensar-botao>Entendi, não mostrar de novo</button>
   </div>
-  <ol class="passos passos--simples grade grade--2">
+  <ol class="passos passos--simples grade grade--4">
     <li class="passo"><div><div class="passo__titulo">Crie o projeto</div><p class="passo__texto">Informe o nome e o teto (o valor total que o orçamento precisa fechar).</p></div></li>
     <li class="passo"><div><div class="passo__titulo">Cadastre os itens do plano</div><p class="passo__texto">Os cargos (mão de obra) e as rubricas de materiais e serviços, com os itens de cada uma.</p></div></li>
     <li class="passo"><div><div class="passo__titulo">Clique em "Pesquisar tudo"</div><p class="passo__texto">O sistema procura 3 vagas para cada cargo e 3 preços para cada item, confere os CNPJs e guarda os comprovantes em PDF.</p></div></li>
     <li class="passo"><div><div class="passo__titulo">Confira, feche no teto e baixe o pacote</div><p class="passo__texto">A tela do projeto mostra o que falta. No fim, um arquivo .zip traz as planilhas e os comprovantes de cada rubrica, prontos para a Secretaria.</p></div></li>
   </ol>
-  <p class="texto-apoio" style="margin-top: var(--esp-3)">Mais explicações, com o significado de cada palavra das telas, em <a href="/ajuda">Ajuda</a>.</p>
+  <p class="texto-apoio" style="margin-top: var(--esp-4)">Mais explicações, com o significado de cada palavra das telas, em <a href="/ajuda">Ajuda</a>.</p>
 </section>
 <p><button type="button" class="btn btn--texto" data-mostrar="guia-inicio" hidden>{{ icone('ajuda') }}Mostrar de novo o guia de primeiro acesso</button></p>
 
 <section class="secao" aria-labelledby="t-projetos">
   <div class="secao__titulo"><h2 id="t-projetos">Seus projetos</h2>{% if projetos %}<span class="contador">{{ projetos|length }}</span>{% endif %}</div>
   {% if projetos %}
-  <div class="tabela-rolagem">
-    <table class="tabela tabela--cartoes">
-      <thead><tr><th scope="col">Projeto</th><th scope="col">Última alteração</th><th scope="col" class="n">Versões salvas</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
-      <tbody>
-      {% for x in projetos %}
-      <tr><th scope="row" data-rotulo="Projeto"><a href="/p/{{ x.id }}">{{ x.nome }}</a></th>
-        <td data-rotulo="Última alteração">{{ x.alterado_em|data_br }}</td>
-        <td class="n" data-rotulo="Versões salvas">{{ x.versoes }}</td>
-        <td class="acoes"><a class="btn btn--secundario" href="/p/{{ x.id }}">Abrir projeto<span class="so-leitor"> {{ x.nome }}</span></a></td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
+  <div class="projetos">
+    {% for x in projetos %}{% set f = ficha(x) %}
+    <article class="pasta" aria-labelledby="pasta-{{ x.id }}">
+      <div class="pasta__topo">
+        <div>
+          <p class="cabecalho__sobre" style="margin-bottom: var(--esp-1)">{{ f.orgao if f else 'Projeto' }}</p>
+          <h3 class="pasta__nome" id="pasta-{{ x.id }}"><a href="/p/{{ x.id }}">{{ x.nome }}</a></h3>
+        </div>
+        {% if f %}{{ carimbo_do_projeto(f.p, f.res, mini=true) }}{% endif %}
+      </div>
+      {% if f %}
+      <p class="pasta__sobre">{{ f.p.proponente or 'Proponente não informado' }}</p>
+      <div>
+        <div class="pasta__valores"><span><b>{{ f.res.total|brl }}</b> no plano</span><span>teto {{ f.p.teto|brl }}</span></div>
+        <div style="margin-top: var(--esp-2)">{{ regua_do_teto(f.p, f.res, mini=true) }}</div>
+      </div>
+      <div class="linha" style="gap: var(--esp-2)">
+        {% if f.res.erros %}{{ selo('erro', '%d pendência(s)' % f.res.erros) }}{% else %}{{ selo('ok', 'Sem pendências') }}{% endif %}
+        {% if f.res.atencao %}{{ selo('alerta', '%d para revisar' % f.res.atencao) }}{% endif %}
+      </div>
+      {% endif %}
+      <div class="pasta__pe"><span>Alterado em {{ x.alterado_em|data_br }}</span><span>{{ x.versoes }} versões salvas</span></div>
+    </article>
+    {% endfor %}
+    <div class="pasta pasta--nova">{{ icone('mais') }}<a href="#novo-projeto">Começar um projeto novo</a>
+      <span class="texto-apoio">Basta o nome, o teto e o CEP de entrega.</span></div>
   </div>
   {% else %}
   <div class="vazio">{{ icone('pasta') }}
@@ -52,8 +70,8 @@
 </section>
 
 <div class="secao">
-  <section class="cartao" aria-labelledby="t-novo">
-    <h2 id="t-novo" class="cartao__titulo">Novo projeto</h2>
+  <section class="cartao" id="novo-projeto" data-focar aria-labelledby="t-novo">
+    <h2 id="t-novo" class="cartao__titulo">{{ icone('mais') }}Novo projeto</h2>
     <p class="texto-apoio">Os campos com <span class="campo__obrig" aria-hidden="true">*</span> são obrigatórios. Tudo pode ser alterado depois, na configuração do projeto.</p>
     <form method="post" action="/projetos" class="formulario formulario--projeto" style="margin-top: var(--esp-3)">
       {{ campo('nome', 'Nome do projeto', obrigatorio=true, exemplo='Projeto de Cidadania 2027', extra='maxlength="120"') }}
@@ -111,14 +129,14 @@
 <section class="secao" aria-labelledby="t-sistema">
   <div class="secao__titulo"><h2 id="t-sistema">Situação do sistema</h2></div>
   <div class="indicadores">
-    <div class="indicador"><div class="indicador__rotulo">Base da Receita Federal
+    <div class="indicador {{ 'indicador--ok' if base.existe else 'indicador--erro' }}"><div class="indicador__rotulo">Base da Receita Federal
         {{ ajuda('Base da Receita', 'Cópia oficial do cadastro de CNPJ, guardada neste computador. O sistema usa para achar o CNPJ das empresas e saber se estão ativas.') }}</div>
       <div class="indicador__valor">{% if base.existe %}{{ selo('ok', 'Instalada (' ~ base.mes ~ ')') }}{% else %}{{ selo('erro', 'Não instalada') }}{% endif %}</div>
       <a class="indicador__nota" href="/base-receita">Ver detalhes</a></div>
-    <div class="indicador"><div class="indicador__rotulo">Inteligência artificial gratuita
+    <div class="indicador {{ 'indicador--ok' if ia_ok else 'indicador--alerta' }}"><div class="indicador__rotulo">Inteligência artificial gratuita
         {{ ajuda('Inteligência artificial', 'Usada só nos casos de dúvida, por exemplo para confirmar que dois anúncios são o mesmo produto. Sem a chave, o sistema funciona, mas deixa mais itens para a sua conferência.') }}</div>
       <div class="indicador__valor">{% if ia_ok %}{{ selo('ok', 'Chave encontrada') }}{% else %}{{ selo('alerta', 'Sem chave') }}{% endif %}</div>
-      <span class="indicador__nota">{% if ia_ok %}Pronta para uso{% else %}Veja o arquivo GEMINI_PASSO_A_PASSO.md{% endif %}</span></div>
+      <a class="indicador__nota" href="/ia">{% if ia_ok %}Ver o uso de hoje{% else %}Como ligar a IA (5 minutos){% endif %}</a></div>
     <div class="indicador"><div class="indicador__rotulo">Tarefas em andamento</div>
       <div class="indicador__valor">{{ rodando|length }}</div>
       <a class="indicador__nota" href="/tarefas">Ver todas as tarefas</a></div>

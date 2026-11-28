@@ -15,7 +15,7 @@
     {% elif ia.situacao == 'esgotada' %}{{ selo('alerta', 'A cota gratuita de hoje acabou') }}{% else %}{{ selo('alerta', 'Sem chave neste computador') }}{% endif %}</div>
   {% if ia.situacao == 'sem_chave' %}
   <p>Este computador não tem a chave da IA, então <b>nenhuma pesquisa está usando a IA</b>. A chave é gratuita e fica guardada no Windows, nunca dentro do
-    sistema: o passo a passo está no arquivo <code>GEMINI_PASSO_A_PASSO.md</code>, na pasta do sistema.</p>
+    sistema: o passo a passo está logo abaixo, em <a href="#ligar">"Como ligar a IA"</a>.</p>
   {% elif ia.situacao == 'esgotada' %}
   <p>A cota gratuita tem um limite de perguntas por dia. O de hoje acabou em todos os modelos que o sistema usa, então <b>as pesquisas de agora seguem sem a IA</b>:
     o que dependia dela fica como opção para você decidir. A cota volta sozinha amanhã.</p>
@@ -53,7 +53,30 @@
     <li>O Google limita as perguntas por minuto e por dia. O sistema espera entre uma pergunta e outra para não passar do limite por minuto.</li>
     <li>Quando a cota do dia acaba num modelo, o sistema passa para o modelo seguinte. Se acabar em todos, segue sem a IA até o dia seguinte.</li>
     <li>Quando a IA não responde, nada é aprovado no lugar dela: o que dependia da resposta fica para você decidir, e a tarefa avisa.</li>
-    <li>O indicador "IA", no alto de todas as telas, mostra a situação de agora.</li>
+    <li>O indicador "IA", no menu lateral de todas as telas, mostra a situação de agora.</li>
   </ul>
 </section>
+
+<details class="detalhe secao" id="ligar" {% if ia.situacao == 'sem_chave' %}open{% endif %}>
+  <summary><h2>Como ligar a IA (cerca de 5 minutos, gratuito)</h2></summary>
+  <div class="detalhe__corpo pilha">
+    <p>A chave é uma espécie de senha que deixa o sistema consultar a IA do Google. A camada gratuita não pede cartão de crédito. Quem cria a chave é
+      a própria organização, com uma conta Google dela; o sistema nunca mostra nem grava a chave.</p>
+    <ol class="passos">
+      <li class="passo"><div><div class="passo__titulo">Crie a chave no Google AI Studio</div>
+        <p class="passo__texto">No navegador, abra <b>aistudio.google.com/apikey</b> e entre com a conta Google da organização. No primeiro acesso, leia e aceite
+          os termos. Clique em "Criar chave de API" ("Create API key"); se o site pedir um projeto, use o sugerido. Não é preciso ativar faturamento.
+          Copie a chave que aparece.</p></div></li>
+      <li class="passo"><div><div class="passo__titulo">Guarde a chave no Windows</div>
+        <p class="passo__texto">Aperte a tecla Windows, digite <b>variáveis de ambiente</b> e abra "Editar as variáveis de ambiente para sua conta". Em
+          "Variáveis de usuário", clique em "Novo…": nome <code>GEMINI_API_KEY</code>, valor = cole a chave (Ctrl+V). Clique em OK duas vezes.</p></div></li>
+      <li class="passo"><div><div class="passo__titulo">Volte aqui e recarregue esta página</div>
+        <p class="passo__texto">O sistema lê a chave direto do Windows: a situação acima passa para "Ligada e pronta", e o indicador do menu, para "ligada".</p></div></li>
+    </ol>
+    <div class="aviso aviso--info" role="note">{{ icone('info') }}<div class="aviso__corpo"><b>Cuidados.</b> Não mande a chave por e-mail, WhatsApp ou chat, nem a
+      guarde em arquivos do OneDrive. Se ela vazar, apague-a no mesmo site e crie outra. Na camada gratuita o Google pode usar o conteúdo das perguntas
+      para melhorar os produtos dele: o sistema só envia dados públicos (nomes de produtos anunciados nas lojas e de empresas das vagas), nunca dados
+      da organização, de pessoas ou valores do projeto.</div></div>
+  </div>
+</details>
 {% endblock %}

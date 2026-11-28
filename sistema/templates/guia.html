@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icone, selo, ajuda, campo, migalhas, estado_tarefa %}
+{% from "_ui.html" import icone, selo, ajuda, campo, migalhas, estado_tarefa, carimbo_do_projeto, regua_do_teto %}
 {% block titulo %}Guia de interface{% endblock %}
 {% block migalhas %}{{ migalhas([('Ajuda', '/ajuda')], 'Guia de interface') }}{% endblock %}
 {% block corpo %}
@@ -9,13 +9,28 @@
     visualmente e para manter as telas iguais entre si. A documentação escrita está em <span class="codigo">sistema/INTERFACE.md</span>.</p>
 </header>
 
+<section class="cartao" aria-labelledby="g-ideia">
+  <h2 id="g-ideia" class="cartao__titulo">{{ icone('planilha') }}A ideia: um livro-razão sobre a mesa</h2>
+  <ul class="lista-simples">
+    <li><b>Papel quadriculado</b> no fundo, como o caderno de contas de quem monta um orçamento; as folhas brancas por cima são os cartões e as tabelas.</li>
+    <li><b>Lombada</b> verde-escura à esquerda, com um pesponto, como a de um livro-caixa: é o menu. Dentro de um projeto, as partes dele aparecem logo abaixo de "Projetos".</li>
+    <li><b>Carimbo</b> para a situação geral do projeto (pendente, fora do teto, revisar, conferido), batido levemente torto.</li>
+    <li><b><span class="marca-texto">Marca-texto</span></b> amarelo no valor que vai para o plano, no passo da vez e no item aberto do menu.</li>
+    <li><b>Régua do teto</b>: quanto do teto o plano já usa; o traço escuro é o teto. Os totais das tabelas levam o <b>traço duplo</b> da contabilidade.</li>
+    <li>Fontes do próprio Windows, sem internet: <b>Bahnschrift</b> (títulos, números, carimbos) e <b>Segoe UI</b> (texto). O símbolo é um recibo com as 3
+      cotações; a do meio, a escolhida, em verde.</li>
+  </ul>
+</section>
+
 <section aria-labelledby="g-cores">
   <div class="secao__titulo"><h2 id="g-cores">Cores</h2></div>
   <div class="tabela-rolagem">
     <table class="tabela tabela--cartoes">
       <thead><tr><th scope="col">Amostra</th><th scope="col">Variável</th><th scope="col">Uso</th></tr></thead>
       <tbody>
-        {% for var, uso in [('--cor-primaria', 'Botão principal, links, foco'), ('--cor-primaria-forte', 'Botão principal sob o cursor'), ('--cor-primaria-suave', 'Fundo de destaque'),
+        {% for var, uso in [('--cor-primaria', 'Verde-livro: botão principal, links, foco'), ('--cor-primaria-forte', 'Botão principal sob o cursor'), ('--cor-primaria-suave', 'Fundo de destaque'),
+                            ('--cor-destaque', 'Marca-texto: valor no plano, passo da vez, item aberto do menu'), ('--cor-destaque-suave', 'Halo do foco e do passo da vez'),
+                            ('--cor-lombada', 'Lombada (menu lateral)'), ('--cor-lombada-ativo', 'Item aberto do menu'), ('--cor-linha-forte', 'Traço do cabeçalho das tabelas e traço duplo dos totais'),
                             ('--cor-texto', 'Texto principal'), ('--cor-texto-suave', 'Texto de apoio'), ('--cor-fundo', 'Fundo da página'), ('--cor-superficie-2', 'Cabeçalho de tabela'),
                             ('--cor-borda', 'Linhas e bordas de cartão'), ('--cor-borda-campo', 'Borda de campo'),
                             ('--cor-ok', 'Sucesso: texto'), ('--cor-ok-fundo', 'Sucesso: fundo'), ('--cor-alerta', 'Atenção: texto'), ('--cor-alerta-fundo', 'Atenção: fundo'),
@@ -30,8 +45,9 @@
 <section class="secao" aria-labelledby="g-tipo">
   <div class="secao__titulo"><h2 id="g-tipo">Tipografia</h2></div>
   <div class="cartao pilha">
-    <p style="font-size: var(--texto-2xl); font-weight: var(--peso-forte); line-height: var(--linha-titulo); margin: 0">Título de página (26 px)</p>
-    <h2>Título de seção (20 px)</h2>
+    <p class="cabecalho__sobre">Sobretítulo (12 px, Bahnschrift, maiúsculas espaçadas)</p>
+    <p style="font-family: var(--fonte-titulo); font-size: var(--texto-2xl); font-weight: var(--peso-medio); line-height: var(--linha-titulo); margin: 0">Título de página (30 px, Bahnschrift)</p>
+    <div class="secao__titulo"><h2>Título de seção (21 px, com o traço de marca-texto)</h2></div>
     <h3>Subtítulo (17 px)</h3>
     <p>Texto de corpo (15 px, altura de linha 1,5). Os números em tabelas e valores usam algarismos de largura fixa: <span class="num">R$ 1.234,56</span>.</p>
     <p class="texto-apoio">Texto de apoio (13 px), para dicas e explicações secundárias.</p>
@@ -93,6 +109,26 @@
       <button type="button" class="aviso__fechar" data-fechar aria-label="Fechar este aviso">{{ icone('fechar') }}</button></div>
     <div class="linha"><button type="button" class="btn btn--secundario" onclick="OSC.toast('Aviso rápido: some sozinho em alguns segundos.')">Mostrar um aviso rápido</button>
       <button type="button" class="btn btn--secundario" onclick="OSC.toast('Aviso rápido de erro.', 'erro')">Aviso rápido de erro</button></div>
+  </div>
+</section>
+
+<section class="secao" aria-labelledby="g-projeto">
+  <div class="secao__titulo"><h2 id="g-projeto">Carimbo, régua do teto e marca-texto</h2></div>
+  <div class="cartao pilha">
+    {% set exemplo_p = {'rubricas': [1], 'teto': 15000000} %}
+    <div class="linha" style="gap: var(--esp-8)">
+      {{ carimbo_do_projeto(exemplo_p, {'erros': 3, 'atencao': 1, 'saldo': 0, 'total': 15000000}) }}
+      {{ carimbo_do_projeto(exemplo_p, {'erros': 0, 'atencao': 0, 'saldo': 250000, 'total': 14750000}) }}
+      {{ carimbo_do_projeto(exemplo_p, {'erros': 0, 'atencao': 2, 'saldo': 0, 'total': 15000000}) }}
+      {{ carimbo_do_projeto(exemplo_p, {'erros': 0, 'atencao': 0, 'saldo': 0, 'total': 15000000}) }}
+      {{ carimbo_do_projeto({'rubricas': []}, {'erros': 0, 'atencao': 0, 'saldo': 0, 'total': 0}) }}
+    </div>
+    <p class="texto-apoio">O carimbo resume o projeto, nesta ordem: pendências, fora do teto, pontos para revisar, conferido. Na página inicial, cada pasta
+      leva a versão pequena.</p>
+    {{ regua_do_teto(exemplo_p, {'erros': 0, 'atencao': 2, 'saldo': 4210000, 'total': 10790000, 'teto': 15000000}) }}
+    {{ regua_do_teto(exemplo_p, {'erros': 1, 'atencao': 0, 'saldo': -1200000, 'total': 16200000, 'teto': 15000000}) }}
+    <p>Valor que vai para o plano: <b class="marca-texto">R$ 7,66</b>. A régua mostra o quanto do teto o plano usa; acima do teto, o excesso aparece
+      hachurado em vermelho depois do traço do teto.</p>
   </div>
 </section>
 

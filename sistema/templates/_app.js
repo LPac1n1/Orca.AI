@@ -325,7 +325,10 @@
       e.preventDefault();
       history.pushState(null, '', '#' + id);
       mostrar(id, !a.closest('[data-secoes]'));
-      if (a.closest('[data-secoes]')) { subnav.scrollIntoView({ block: 'nearest' }); }
+      if (a.closest('[data-secoes]')) {                                       /* a parte nova começa à vista: se a página estava rolada para baixo, volta ao início dela */
+        var sec = document.getElementById(id);
+        if (sec && sec.getBoundingClientRect().top < 0) { sec.scrollIntoView({ block: 'start' }); }
+      }
     });
     window.addEventListener('popstate', function () { mostrar(location.hash.slice(1), true); });
     window.addEventListener('hashchange', function () { mostrar(location.hash.slice(1), true); });
@@ -347,7 +350,7 @@
     }
   }, true);
   document.addEventListener('click', function (e) {
-    $$('details.dica[open]').forEach(function (d) { if (!d.contains(e.target)) { d.open = false; } });
+    $$('details.dica[open], details.suspenso[open]').forEach(function (d) { if (!d.contains(e.target)) { d.open = false; } });
     var x = e.target.closest ? e.target.closest('[data-fechar]') : null;
     if (x) { var a = x.closest('.aviso'); if (a) { a.remove(); } }
     var disp = e.target.closest ? e.target.closest('[data-dispensar-botao]') : null;
@@ -364,9 +367,23 @@
       most.hidden = true;
     }
   });
+  /* Ctrl+S (ou Cmd+S): salva a tela e continua nela, em vez de o navegador baixar a página como arquivo .htm (o mesmo problema do Alt + clique) */
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key || '').toLowerCase() !== 's') { return; }
+    var f = vigiados.filter(function (x) { return $('.barra-salvar', x); })[0];
+    if (!f) { return; }
+    e.preventDefault();
+    var b = $('.barra-salvar button[name="depois"][value="ficar"]', f) || $('.barra-salvar button:not([type="button"])', f);
+    if (b) { reenviar(f, b); }
+  });
+  $$('.barra-salvar').forEach(function (b) {                                  /* a dica do atalho, só onde ele funciona */
+    if (!b.closest('form[data-avisar-saida]')) { return; }
+    var k = document.createElement('kbd'); k.className = 'atalho'; k.textContent = 'Ctrl+S'; k.title = 'Ctrl+S salva e continua nesta tela';
+    var est = $('.barra-salvar__estado', b); if (est) { est.after(k); }
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') { return; }
-    $$('details.dica[open]').forEach(function (d) { d.open = false; var s = $('summary', d); if (s) { s.focus(); } });
+    $$('details.dica[open], details.suspenso[open]').forEach(function (d) { d.open = false; var s = $('summary', d); if (s) { s.focus(); } });
   });
 
   /* ------------------------------------------------------------------ guia de primeiro acesso (dispensável) */
@@ -397,7 +414,10 @@
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (!t.matches || !t.matches('[data-selecionar-todos]')) { return; }
-    $$('input[type=checkbox][name=chave]', t.closest('form')).forEach(function (c) { c.checked = t.checked; });
+    var area = t.closest('.regra-bloco') || t.closest('form');                 /* o da regra marca só os pontos dela; o do alto, todos */
+    $$('input[type=checkbox][name=chave]', area).forEach(function (c) { c.checked = t.checked; });
+    if (area.classList.contains('regra-bloco')) { return; }
+    $$('.regra-bloco [data-selecionar-todos]', area).forEach(function (c) { c.checked = t.checked; });
   });
 
   /* ------------------------------------------------------------------ itens novos: várias linhas de uma vez (tela da rubrica) */
@@ -488,6 +508,12 @@
   }
   abrirAlvo(true);
   window.addEventListener('hashchange', abrirAlvo);
+  function focarQuadro() {                                                    /* link para um quadro "Novo…" (fora da tela do projeto): o cursor vai para o 1º campo */
+    var el = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    if (!el || !el.hasAttribute('data-focar') || el.closest('[data-secao]')) { return; }
+    var c = el.querySelector('input:not([type=hidden]), select, textarea'); if (c) { c.focus({ preventScroll: true }); }
+  }
+  focarQuadro(); window.addEventListener('hashchange', focarQuadro);
   document.addEventListener('click', function (e) {                            /* link para a mesma âncora de antes (o endereço não muda): abre de novo */
     var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
     if (a && a.getAttribute('href') === location.hash) { setTimeout(abrirAlvo, 0); }
@@ -523,8 +549,8 @@
   });
 
   /* ------------------------------------------------------------------ mensagem da página: tira o texto do endereço para não repetir ao recarregar */
-  if (/[?&](msg|leitura)=/.test(location.search) && history.replaceState) {
-    var u = new URL(location.href); u.searchParams.delete('msg'); u.searchParams.delete('leitura');
+  if (/[?&](msg|leitura|ok)=/.test(location.search) && history.replaceState) {
+    var u = new URL(location.href); u.searchParams.delete('msg'); u.searchParams.delete('leitura'); u.searchParams.delete('ok');
     history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
   }
 

@@ -66,7 +66,7 @@ def test_orgao_padrao_e_projeto_ligado_ao_orgao(cliente):
     p = db.carregar(pid2)[0]
     assert p.orgao_id == oid and p.orgao == o.nome
     pag = cliente.get(f'/p/{pid2}').text
-    assert 'com as regras de <b>Secretaria Municipal de Assistência Social</b>' in pag and '· SMAS ·' in pag and f'href="/orgaos/{oid}"' in pag
+    assert 'com as regras de <b>Secretaria Municipal de Assistência Social</b>' in pag and 'SMAS · processo' in pag and f'href="/orgaos/{oid}"' in pag
     # projeto antigo, sem órgão: nada muda na verificação e, ao abrir, ele passa a pertencer ao órgão padrão
     p.orgao_id = None
     antes = [(a.regra, a.gravidade, a.item) for a in verificar(p)]

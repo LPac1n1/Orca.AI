@@ -10,6 +10,21 @@
     as de outros órgãos você cadastra em <a href="/orgaos">Órgãos</a>.</p>
 </header>
 
+<section class="cartao" aria-labelledby="t-tela" style="margin-bottom: var(--esp-8)">
+  <h2 id="t-tela" class="cartao__titulo">{{ icone('casa') }}Como a tela se organiza</h2>
+  <div class="grade grade--2">
+    <div><p><b>Menu lateral.</b> Fica sempre à esquerda. Dentro de um projeto, as partes dele (Visão geral, Mão de obra, Materiais e serviços,
+      Verificação, CNPJs, Metas, Configuração, Histórico) aparecem logo abaixo de "Projetos", com o número de itens e de pendências.</p>
+      <p><b>Carimbo.</b> No alto do projeto, resume a situação: <span class="selo selo--erro">Pendente</span> (há o que bloqueia o envio),
+        <span class="selo selo--alerta">Fora do teto</span> ou <span class="selo selo--alerta">Revisar</span>, e <span class="selo selo--ok">Conferido</span>
+        quando está pronto para enviar.</p></div>
+    <div><p><b>Régua do teto.</b> A barra embaixo dos números mostra quanto do teto o plano já usa; o traço escuro é o teto. Fechado no teto, ela fica
+      toda verde; acima do teto, o excesso aparece em vermelho.</p>
+      <p><b><span class="marca-texto">Marca-texto</span>.</b> O valor que vai para o plano aparece grifado em amarelo, e o passo da vez também.</p>
+      <p><b>Item a item.</b> Na tela de um cargo ou de uma rubrica, os botões do alto levam ao item anterior e ao seguinte do plano.</p></div>
+  </div>
+</section>
+
 <section aria-labelledby="t-passos">
   <div class="secao__titulo"><h2 id="t-passos">O caminho, do começo ao fim</h2></div>
   <ol class="passos">
@@ -19,7 +34,7 @@
     <li class="passo"><div><div class="passo__titulo">Confira os CNPJs</div><p class="passo__texto">Em "CNPJs e comprovantes", emita o comprovante oficial de cada empresa no site da Receita e importe os PDFs.</p></div></li>
     <li class="passo"><div><div class="passo__titulo">Resolva as pendências</div><p class="passo__texto">A parte "Verificação" do projeto lista o que bloqueia o envio e o que merece revisão, com um botão para ir direto à tela onde se corrige.</p></div></li>
     <li class="passo"><div><div class="passo__titulo">Feche no teto</div><p class="passo__texto">A simulação mostra quais valores mudariam para o total ser exatamente o teto. Você confere e aplica.</p></div></li>
-    <li class="passo"><div><div class="passo__titulo">Baixe o pacote</div><p class="passo__texto">"Baixar tudo para a Secretaria (.zip)", no topo do projeto, traz a planilha (Plano de Aplicação, Cronograma físico-financeiro, Etapas e Fases, Cronograma de desembolso e Comparativo de Preço), as mesmas planilhas em PDF e o PDF de cada pesquisa, já com o comprovante de CNPJ da empresa.</p></div></li>
+    <li class="passo"><div><div class="passo__titulo">Baixe o pacote</div><p class="passo__texto">"Baixar tudo para a Secretaria (.zip)", no alto da tela do projeto, ao lado do carimbo da situação, traz a planilha (Plano de Aplicação, Cronograma físico-financeiro, Etapas e Fases, Cronograma de desembolso e Comparativo de Preço), as mesmas planilhas em PDF e o PDF de cada pesquisa, já com o comprovante de CNPJ da empresa.</p></div></li>
   </ol>
 </section>
 
@@ -84,7 +99,7 @@
         são as mesmas, o plano fecha no centavo e nenhuma configuração do Windows é alterada. A combinação escolhida é boa, mas pode não ser a que muda
         menos itens.</p></div></details>
     <details class="detalhe"><summary>Como sei se a IA está sendo usada?</summary><div class="detalhe__corpo">
-      <p>Pelo indicador <b>"IA"</b>, no alto de todas as telas: "ligada", "parte da cota", "sem cota hoje" ou "sem chave". A tela dele mostra quantas respostas a IA
+      <p>Pelo indicador <b>"IA"</b>, no menu lateral de todas as telas: "ligada", "parte da cota", "sem cota hoje" ou "sem chave". A tela dele mostra quantas respostas a IA
         deu hoje, para quê, e quantas perguntas ficaram sem resposta. A IA do Google é gratuita, mas tem um limite de perguntas por minuto e por dia: quando o
         do dia acaba, o sistema passa para outro modelo e, se acabar em todos, segue sem a IA até o dia seguinte. Nada é aprovado no lugar dela: o que dependia
         da resposta fica para você decidir.</p>
@@ -151,7 +166,7 @@
       <p>Em loja que reúne vários vendedores (Mercado Livre, Magazine Luiza, Amazon), o comprovante precisa mostrar quem vende e entrega, e são
         o nome e o CNPJ dessa loja que vão para a grade.</p></div></details>
     <details class="detalhe"><summary>A Secretaria pediu os indicadores das metas. Onde ponho?</summary><div class="detalhe__corpo">
-      <p>Em "Metas e indicadores", na navegação do projeto. Para cada meta do Plano de Trabalho (item 8), escreva o indicador — o que será medido para
+      <p>Em "Metas e indicadores", no menu lateral, entre as partes do projeto. Para cada meta do Plano de Trabalho (item 8), escreva o indicador — o que será medido para
         saber se ela foi alcançada — e o meio de verificação — como isso se comprova (listas de presença, fotos, formulários, relatórios). O sistema
         aponta a meta sem indicador e leva a tabela para a planilha, para você conferir e copiar para o item 9 do Plano de Trabalho.</p></div></details>
     <details class="detalhe"><summary>Por que a grade e o plano não mostram a marca dos produtos?</summary><div class="detalhe__corpo">

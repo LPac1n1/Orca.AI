@@ -77,38 +77,35 @@ Arquivo único: `templates/_estilo.css` (tokens + componentes). Macros dos compo
 
 ### 3.1 Tokens
 
-**Cores** (contraste medido; mínimo AA = 4,5:1 para texto e 3:1 para bordas de componentes):
+Valores desde o design "livro-razão" (28/11/2026, §15). Contraste medido; mínimo AA = 4,5:1 para texto e 3:1 para bordas de componentes.
 
-| Variável | Valor | Uso | Contraste |
+| Variável | Valor (claro / escuro) | Uso | Contraste (claro / escuro) |
 |---|---|---|---|
-| `--cor-primaria` | `#1a56a0` | botão principal, links, foco | branco sobre ela 7,3:1; ela sobre branco 7,3:1 |
-| `--cor-primaria-forte` | `#143f77` | botão sob o cursor | branco 10,5:1 |
-| `--cor-primaria-suave` | `#e8f0fa` | fundo de destaque | primária sobre ela 6,3:1 |
-| `--cor-texto` | `#1b2430` | texto | 15,7:1 sobre branco |
-| `--cor-texto-suave` | `#55606e` | texto de apoio | 6,4:1 sobre branco; 5,9:1 sobre o fundo |
-| `--cor-fundo` / `--cor-superficie` / `--cor-superficie-2` | `#f4f6f9` / `#fff` / `#eef2f6` | página / cartões / cabeçalho de tabela | — |
-| `--cor-borda` / `--cor-borda-campo` | `#d5dbe3` / `#7d8898` | linhas / borda de campo | campo 3,6:1 sobre branco |
-| `--cor-ok` + `-fundo` | `#17603a` / `#e3f4ea` | sucesso | 6,6:1 |
-| `--cor-alerta` + `-fundo` | `#7a4d00` / `#fff3d1` | atenção | 6,6:1 |
-| `--cor-erro` + `-fundo` / `--cor-erro-solida` | `#a3231c` / `#fde9e7` / `#b3261e` | erro | 6,4:1; branco sobre a sólida 6,5:1 |
-| `--cor-info` + `-fundo` | `#1a56a0` / `#e8f0fa` | informação | 6,3:1 |
+| `--cor-fundo` | `#eceee8` / `#0d1411` | papel da mesa, com o quadriculado `--cor-grade` por cima | — |
+| `--cor-superficie` / `--cor-superficie-2` | `#fff` / `#f2f4ef` · `#151f1b` / `#1d2924` | folha (cartões, tabelas, campos) / cabeçalho de tabela | — |
+| `--cor-texto` | `#17211c` / `#e4ece7` | tinta | 16,5:1 / 14,0:1 sobre a folha |
+| `--cor-texto-suave` | `#4b5852` / `#a5b4ac` | texto de apoio | 7,5:1 / 7,8:1 sobre a folha; 6,4:1 / 8,6:1 sobre o papel |
+| `--cor-primaria` | `#1b674d` / `#86d0ae` | verde-livro: botão principal, links, foco | sobre a folha 6,8:1 / 9,4:1; texto do botão 6,8:1 / 9,7:1 |
+| `--cor-destaque` (+ `--cor-sobre-destaque`) | `#f5dc58` / `#e8cb47` | marca-texto: valor no plano, passo da vez, item aberto do menu, contador de tarefas | tinta sobre ele 12,0:1 / 11,6:1 |
+| `--cor-lombada` (+ `-2`, `-ativo`, `-texto`, `-suave`, `-borda`) | `#132f29` / `#09100d` | menu lateral | texto 11,9:1 / 15,2:1; apoio 6,8:1 / 7,6:1; marca-texto 10,4:1 / 12,0:1 |
+| `--cor-linha-forte` | `#17211c` / `#a5b4ac` | traço do cabeçalho das tabelas, traço duplo dos totais, traço do teto na régua | — |
+| `--cor-borda` / `--cor-borda-campo` | `#d3d9d1` / `#75817a` · `#2f3f38` / `#84958c` | linhas / borda de campo | campo 4,1:1 / 5,4:1 |
+| `--cor-ok` / `--cor-alerta` / `--cor-erro` / `--cor-info` (sobre os seus fundos) | `#1d6a3b` / `#774600` / `#a2291a` / `#29518a` (claro) | estados | 5,7 / 7,0 / 6,2 / 6,7:1 (claro); 8,5 / 8,6 / 8,0 / 7,5:1 (escuro) |
+| `--cor-erro-solida` / `--cor-ok-solida` | `#b3301f` / `#227446` · `#c23a28` / `#227446` | botão de confirmação perigosa, aviso rápido, régua fechada no teto | branco sobre elas 6,3 / 5,8:1 (claro); 4,9 / 5,3:1 (escuro) |
+| `--cor-inverso-fundo` | `#17211c` / `#2e3d37` | aviso rápido, balão de ajuda | texto 16,5:1 / 10,5:1 |
 
-**Modo escuro.** O botão "Modo escuro / Modo claro" fica no menu. Sem escolha feita, o sistema acompanha a preferência do computador; a escolha fica guardada no navegador. O tema é aplicado antes de a página ser desenhada (não pisca). Todas as cores dos componentes vêm de tokens; o tema escuro só troca os valores (`:root[data-tema="escuro"]`), sem regra própria por componente. Um teste automático impede cor fixa em componente e exige que toda cor do tema claro tenha valor no escuro.
+**Modo escuro ("tinta noturna").** O botão "Modo escuro / Modo claro" fica no pé do menu lateral. Sem escolha feita, o sistema acompanha a preferência
+do computador; a escolha fica guardada no navegador. O tema é aplicado antes de a página ser desenhada (não pisca). Todas as cores dos componentes
+vêm de tokens; o tema escuro só troca os valores (`:root[data-tema="escuro"]`). Um teste automático impede cor fixa em componente e exige que toda
+cor do tema claro tenha valor no escuro.
 
-| Variável (tema escuro) | Valor | Contraste |
-|---|---|---|
-| `--cor-fundo` / `--cor-superficie` / `--cor-superficie-2` | `#11161c` / `#1a2029` / `#242c37` | — |
-| `--cor-texto` | `#e7ebf0` | 13,7:1 sobre a superfície |
-| `--cor-texto-suave` | `#a9b3c0` | 7,7:1 |
-| `--cor-primaria` (links e botão principal) | `#8ab8f5` | 8,0:1 sobre a superfície; texto do botão (`--cor-sobre-primaria` `#0e1a2b`) 8,5:1 |
-| `--cor-borda-campo` | `#8b97a8` | 5,5:1 |
-| `--cor-ok` / `--cor-alerta` / `--cor-erro` (sobre os seus fundos) | `#7ed9a5` / `#f1c76e` / `#f7a59f` | 8,4:1 / 8,4:1 / 8,1:1 |
-| `--cor-erro-solida` (botão de confirmação perigosa) | `#c7372f` | branco sobre ela 5,2:1 |
-| `--cor-inverso-fundo` (aviso rápido, balão de ajuda) | `#39444f` | texto 9,2:1 |
+**Tipografia:** fontes do próprio Windows, sem download: **Bahnschrift** (`--fonte-titulo`: títulos, números das tabelas, carimbos, rótulos em
+maiúsculas) e **Segoe UI Variable / Segoe UI** (`--fonte`: texto). Escala: 12 (legenda), 13 (apoio), 15 (corpo), 17 (subtítulo), 21 (seção), 30
+(página). Pesos 400 / 600 / 700. Altura de linha 1,5 no texto e 1,2 nos títulos. No celular, campos e botões usam 16 px.
 
-**Tipografia:** fonte do sistema (`system-ui`, Segoe UI no Windows). Escala: 12 (legenda), 13 (apoio), 15 (corpo), 17 (subtítulo), 20 (seção), 26 (página). Pesos 400 / 600 / 700. Altura de linha 1,5 no texto e 1,25 nos títulos. Números em tabelas com largura fixa. No celular, campos e botões usam 16 px (o navegador não dá zoom ao focar).
-
-**Espaçamento:** escala de 4 px (`--esp-1` = 4 … `--esp-12` = 48). **Raios:** 6 / 10 / 14 px e pílula. **Sombras:** `--sombra-1` (cartão) e `--sombra-2` (janela, aviso rápido). **Foco:** contorno de 2 px + halo (`--foco`). **Alvo mínimo:** `--alvo` = 44 px.
+**Espaçamento:** escala de 4 px (`--esp-1` = 4 … `--esp-12` = 48). **Raios:** 6 / 10 / 16 px e pílula. **Sombras:** `--sombra-1` (folha) e
+`--sombra-2` (janela, menu suspenso, aviso rápido). **Foco:** contorno de 2 px + halo de marca-texto (`--foco`). **Alvo mínimo:** `--alvo` = 44 px
+(36 px nas partes do projeto do menu lateral). **Medidas:** `--largura-lombada` 262 px; `--largura-pagina` 1240 px; `--margem-pagina` 40 / 24 / 14 px.
 
 ### 3.2 Componentes
 
@@ -127,7 +124,15 @@ Arquivo único: `templates/_estilo.css` (tokens + componentes). Macros dos compo
 | Indicador | `.indicador` | Número grande + rótulo + nota |
 | Passos | `.passos` / `.passo--feito` / `--atual` | Guia do projeto e instruções numeradas |
 | Tabela | `.tabela`, `.tabela--cartoes` | Cabeçalhos com `scope`; no celular cada linha vira um cartão e cada célula mostra o nome da coluna |
-| Navegação | `.menu`, `.subnav`, macro `migalhas(...)` | Item atual marcado com `aria-current` |
+| Navegação | `.lombada` (menu lateral), `.menu`, `.subnav` (partes do projeto, dentro do menu; macro `projeto_nav` posta pelo `base.html`), macro `migalhas(...)` | Item atual marcado com `aria-current` e com a barrinha de marca-texto. Abaixo de 1100 px o menu vira uma barra no alto e as partes do projeto, uma segunda linha que rola para o lado |
+| Item anterior / seguinte | macro `vizinhos(p, pid, r)` (`_ui.html`, posta pelo `base.html` nas telas de cargo e rubrica) | "Item 3 de 8 do plano", com o anterior e o seguinte |
+| Carimbo | macro `carimbo_do_projeto(p, res, mini)`, `.carimbo--erro/alerta/ok/neutro` | A situação geral, nesta ordem: Pendente → Fora do teto → Revisar → Conferido ("Em montagem" sem plano). Animação de "batida" uma vez só; sem animação para quem pede movimento reduzido |
+| Régua do teto | macro `regua_do_teto(p, res, mini)`, `.regua` | Números do orçamento + barra com o quanto do teto o plano usa; o traço escuro é o teto; o excesso aparece hachurado em vermelho depois dele. `role="img"` com o percentual em texto |
+| Marca-texto | `.marca-texto` | Valor que vai para o plano (tabelas da tela do projeto e linha de cada item) |
+| Pasta de projeto | `.pasta`, `.pasta--nova` | Página inicial: a pasta inteira é o link (o `::after` do link cobre a pasta) |
+| Menu suspenso | `<details class="suspenso">` | "Outros formatos" de download; fecha com Esc ou clique fora |
+| Verificação por regra | `.regras-grupo`, `<details class="regra-bloco regra-bloco--{gravidade}">`, função `agrupar_alertas` | Um bloco por regra, com a quantidade; "Em todos:" com o texto repetido; "Selecionar os N desta regra" |
+| Atalho de teclado | `kbd.atalho` | Ctrl+S salva a tela (só onde há barra de salvar) |
 | Abre-e-fecha | `.detalhe` | Conteúdo secundário (opções avançadas, justificativas) |
 | Lista de itens recolhíveis | `.itens` + `<details class="item-recolhivel" data-recolhivel>` com `<summary class="item-resumo">`; macros `itens_barra`, `itens_cabecalho`, `item_resumo` (`_rubrica.html`) | Cada item é uma linha com o que se confere de relance; o conteúdo completo abre ao clicar. As colunas da linha e do cabeçalho vêm da mesma variável (`--colunas`), então a lista é lida como tabela; abaixo de 1080 px a linha vira título + dados. Na linha não entra campo nem botão (só links). O `_app.js` abre o item da âncora (`#sub3`, `#pesquisa1`, `#t-banco`), abre o item que tem campo com erro, lembra os itens abertos na sessão do navegador e atende `data-recolher="abrir|fechar"` |
 | Progresso / carregando | `.progresso`, `.esqueleto` | Barra com `role="progressbar"`; faixa cinza enquanto os dados chegam |
@@ -342,3 +347,46 @@ Peças comuns das telas de rubrica ficam em `templates/_rubrica.html` (cartão d
 | Proposta da pesquisa | Linha com o selo "Aguarda a sua decisão" (há opções) ou "Não achado em 3 lojas" (não há); o motivo diz "o mais perto do pedido" quando o produto existe em 2 lojas; o texto do fim diz que o sistema nunca substitui sozinho |
 | Tarefa "Pesquisar tudo" | No resumo de cada rubrica, "N não achado(s) como pedido(s): aguardam a sua decisão (nada foi substituído)"; um aviso lista os itens |
 | Tarefa "Nova pesquisa" de um item | Aviso "NADA foi substituído. Há N opção(ões) de substituição na tela do item" e volta direto ao quadro (`#decidir{i}`) |
+
+## 15. Design "livro-razão" e usabilidade (28/11/2026)
+
+**Pedido:** deixar o sistema o mais fácil de usar possível, achar os problemas técnicos e visuais e criar um visual próprio, ligado ao que o sistema
+faz, bonito e sem enfeite demais.
+
+**Conceito.** O Orça.AI é uma mesa de conferência de orçamento: quem usa junta 3 comprovantes para cada item, confere e fecha a conta no teto. O
+visual vem dos objetos dessa mesa:
+
+| Objeto | Onde aparece |
+|---|---|
+| Papel quadriculado de caderno de contas | Fundo de todas as telas (`--cor-grade`, 24 px) |
+| Lombada de livro-caixa, com pesponto | Menu lateral verde-escuro |
+| Carimbo | Situação do projeto (capa do projeto e pasta da página inicial) |
+| Marca-texto amarelo | Valor que vai para o plano, passo da vez, item aberto do menu, halo do foco |
+| Régua | Quanto do teto o plano usa |
+| Livro-razão | Cabeçalho das tabelas com traço forte e rótulos em maiúsculas; totais com o traço duplo da contabilidade; números em Bahnschrift |
+| Pasta com orelha | Cada projeto na página inicial |
+| Recibo com 3 linhas | O símbolo (a linha do meio, a cotação escolhida, em verde); também o ícone da aba |
+| Tecla de calculadora | Botões cheios com a borda de baixo que afunda ao apertar |
+
+**Diagnóstico (28/11/2026)** — varredura de todas as telas na cópia dos dados (só leitura) e uso das telas:
+
+| # | Problema | Gravidade | Solução |
+|---|---|---|---|
+| 1 | Verificação com dezenas de linhas quase iguais (diligência: comprovantes no formato antigo), cada uma com o mesmo parágrafo; o mesmo na tela do item (3 blocos iguais) | Alta | Agrupamento por regra com o texto comum uma vez (`agrupar_alertas`) |
+| 2 | Barra de abas do projeto em duas linhas a 1440 px e fora de vista ao rolar | Média | Partes do projeto no menu lateral, sempre à vista |
+| 3 | Sem caminho entre os itens: conferir o plano item por item exigia voltar à tela do projeto a cada item | Média | Item anterior / seguinte |
+| 4 | Ctrl+S abria "Salvar página como" (arquivos .htm perdidos, como no caso do Alt + clique de 05/10) | Média | Ctrl+S salva a tela |
+| 5 | Textos desatualizados ou de um órgão só: faixa do comprovante, "regras da SEJC" no guia e no rodapé, "Exporte o Excel", arquivo `GEMINI_PASSO_A_PASSO.md` que não vem com o sistema | Média | Textos corrigidos; passo a passo da IA na tela da IA |
+| 6 | Tabela de materiais da tela do projeto: o nome da loja embaixo do preço alargava a coluna e empurrava "Valor no plano" e "Situação" para fora | Média | Nome da loja quebra a linha |
+| 7 | Página inicial sem a situação dos projetos (era preciso abrir cada um) | Média | Pasta por projeto com régua, carimbo e pendências (`ficha_do_projeto`, calculada uma vez por versão e por dia) |
+| 8 | Três botões de download com o mesmo peso no topo | Baixa | Um principal + "Outros formatos" |
+| 9 | Título da aba igual em todas as telas no começo ("Orça.AI · …") | Baixa | Nome da tela primeiro |
+| 10 | `?ok=1` ficava no endereço e repetia "Alterações salvas" ao recarregar | Baixa | Some do endereço, como `msg` |
+| — | Links quebrados, `id` repetido, campo sem rótulo, formulário dentro de formulário | — | Nenhum encontrado (varredura + teste `_formularios_inteiros`) |
+
+**Responsivo.** Acima de 1100 px: menu lateral fixo. Até 1100 px: o menu vira uma barra no alto (não presa) e as partes do projeto, uma segunda
+linha que rola para o lado. Até 760 px: tudo numa coluna, tabelas viram cartões, régua com 2 números por linha. Conferido a 375, 768 e 1440 px, sem
+rolagem lateral da página.
+
+**Testes:** `tests/test_livro_razao.py` (agrupamento, menu lateral, carimbo, régua, outros formatos, item anterior/seguinte, pasta da página inicial,
+Ctrl+S, tokens novos nos dois temas).
