@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icone, selo, ajuda, campo, migalhas, tarefas_em_andamento, catho_quadro, situacao_selo, pontos_lista with context %}
+{% from "_ui.html" import icone, selo, ajuda, campo, migalhas, tarefas_em_andamento, catho_quadro, situacao_selo, pontos_lista, foto with context %}
 {% from "_rubrica.html" import enter_salva %}
 {% block titulo %}Item {{ r.item }} — {{ r.cargo }}{% endblock %}
 {% block migalhas %}{{ migalhas([('Projetos', '/'), (p.nome, '/p/%d#item%d' % (pid, r.item))], 'Item %d — %s' % (r.item, r.cargo)) }}{% endblock %}
@@ -154,7 +154,10 @@
           <div class="grade grade--3" style="border-top: 1px dashed var(--cor-borda); padding-top: var(--esp-3)">
             <div>
               <div class="campo__rotulo">Comprovante</div>
-              {% if q.evidencia.arquivo %}<a href="/p/{{ pid }}/arquivo?rel={{ q.evidencia.arquivo|urlencode }}" target="_blank">{{ icone('pdf') }}Ver a página da vaga em PDF</a>
+              {% if q.evidencia.arquivo %}{{ foto(pid, q.evidencia.arquivo, 'Página da vaga, pesquisa ' ~ (k + 1), tipo='mini', grupo='vagas',
+                                                  titulo='Pesquisa ' ~ (k + 1) ~ ': ' ~ (q.nome or 'sem empresa'), sub=(q.titulo_vaga or r.cargo) ~ ' · ' ~ ((q.faixa_min or q.valor)|brl),
+                                                  url=q.evidencia.url, classe='comprovante-mini') }}
+                <a href="/p/{{ pid }}/arquivo?rel={{ q.evidencia.arquivo|urlencode }}" target="_blank">{{ icone('pdf') }}Ver a página da vaga em PDF</a>
                 <div class="texto-apoio">{{ 'anexado por você' if q.evidencia.origem == 'pdf' else 'página guardada pelo sistema' }}
                   · <span class="codigo" title="Código que identifica o arquivo guardado (SHA-256)">código {{ q.evidencia.sha256[:10] }}…</span></div>
                 {% if oculta %}<p class="campo__erro"><b>A página não mostra as informações da empresa</b> (a Catho só as mostra

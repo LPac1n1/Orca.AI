@@ -131,6 +131,11 @@ No celular, campos e botões usam 16 px.
 | Menu suspenso | `<details class="suspenso">` | "Outros formatos" de download; fecha com Esc ou clique fora |
 | Verificação por regra | `.regras-grupo`, `<details class="regra-bloco regra-bloco--{gravidade}">`, função `agrupar_alertas` | Um bloco por regra, com a quantidade; "Em todos:" com o texto repetido; "Selecionar os N desta regra" |
 | Atalho de teclado | `kbd.atalho` | Ctrl+S salva a tela (só onde há barra de salvar) |
+| Linhas do plano | `.plano`, `.plano--cargos`, `.plano--produtos`, `.plano__linha` (com `role="table"/"row"/"cell"`) | Grade com uma coluna por pesquisa; abaixo de 1180 px: nome e situação em cima, as 3 pesquisas lado a lado, os valores embaixo (os rótulos aparecem); abaixo de 600 px, uma coisa por linha. Nunca rola para o lado |
+| Foto do comprovante | macro `foto(pid, arquivo, rotulo, tipo, grupo, ...)`, rota `/p/{pid}/imagem?rel=&tipo=foto|mini|pagina&n=` | Botão com a imagem tirada do PDF (`orcamento/imagens.py`); abre o visor. Na linha recolhível do item (`summary`) vai só a imagem, sem botão |
+| Visor | `<dialog class="visor" id="visor">` (no `base.html`) + `data-visor*` | A página guardada, grande; setas e ← → passam pelas pesquisas do mesmo `data-visor-grupo`; "Página no site", "Abrir o PDF", páginas do PDF; Esc ou clique fora fecha |
+| Situação do CNPJ | macro `cnpj_marca(c, cache)`, `.cnpj--ok/erro/neutro` | Ícone pequeno; o número e a situação no `title` e no leitor de tela |
+| Conferência | `conferir.html`: `.conf-barra`, `.filtro`, `.conf`, `.conf__pesquisas`, `mark.diferenca` | Um cartão por item; `form[data-conferir]` gravado por `fetch` (resposta JSON); J/K/C/F no teclado |
 | Abre-e-fecha | `.detalhe` | Conteúdo secundário (opções avançadas, justificativas) |
 | Lista de itens recolhíveis | `.itens` + `<details class="item-recolhivel" data-recolhivel>` com `<summary class="item-resumo">`; macros `itens_barra`, `itens_cabecalho`, `item_resumo` (`_rubrica.html`) | Cada item é uma linha com o que se confere de relance; o conteúdo completo abre ao clicar. As colunas da linha e do cabeçalho vêm da mesma variável (`--colunas`), então a lista é lida como tabela; abaixo de 1080 px a linha vira título + dados. Na linha não entra campo nem botão (só links). O `_app.js` abre o item da âncora (`#sub3`, `#pesquisa1`, `#t-banco`), abre o item que tem campo com erro, lembra os itens abertos na sessão do navegador e atende `data-recolher="abrir|fechar"` |
 | Progresso / carregando | `.progresso`, `.esqueleto` | Barra com `role="progressbar"`; faixa cinza enquanto os dados chegam |
@@ -407,5 +412,30 @@ aberto por vez, paleta).
 | Item mexido e recolhido: nada indicava que faltava salvar | **Ponto âmbar** ao lado do número do item até salvar |
 | Trocar de aba deixava a página onde estava | A parte escolhida começa logo abaixo das abas; a aba escondida para o lado aparece inteira |
 
+§17 (mesmo dia): tabelas sem rolagem, conferência rápida e a foto de cada produto.
+
 Ficaram, porque ajudam a usar: verificação agrupada por regra, item anterior/seguinte, situação e régua do teto, cartões de projeto na página
 inicial, "Outros formatos", Ctrl+S, o passo a passo da IA na própria tela e os textos corrigidos de 28/11.
+
+## 17. Tabelas sem rolagem, conferência rápida e a foto de cada produto (30/11/2026)
+
+**Pedido:** (1) a coluna "As 3 pesquisas" juntava tudo numa coluna estreita e, em algumas larguras de tela, era preciso rolar para o lado para ver e
+editar; (2) revisar produtos e cargos sem abrir e fechar um por um; (3) ver a foto ou a página do produto sem abrir.
+
+| Problema | Solução |
+|---|---|
+| Tabela de cargos com 9 colunas, as 3 vagas empilhadas numa só; "Editar" na última coluna, fora da tela em telas menores | Linhas em grade (`.plano`): Cargo · Vaga 1 · Vaga 2 · Vaga 3 · Média e máximo · No plano · Total. O nome é o link para editar |
+| Tabela de itens com rolagem lateral; loja só como texto | Mesma grade; cada pesquisa com a foto, o preço e a loja; "Total de cada orçamento" alinhado às pesquisas |
+| Conferir o mesmo produto exigia abrir cada item, cada PDF e cada link | `/p/{pid}/conferir`: tudo lado a lado, com as diferenças entre os anúncios destacadas, filtros, "conferido" sem recarregar e teclado |
+| Foto só dentro do PDF | Recorte automático da foto do produto (a maior imagem quase quadrada da 1ª página: banners largos, logos pequenos e fundos de página ficam de fora); a página pequena quando não há foto |
+
+**Marca "conferido":** tabela `conferencia` (projeto, chave, assinatura, quando), fora das versões do projeto — é a lista de conferência de quem usa,
+não muda o orçamento. Cada marca entra no registro de eventos (`CONFERIDO`, `CONFERENCIA_DESFEITA`). A assinatura resume as pesquisas (empresa,
+CNPJ, preço, título, link, comprovante): se algo muda, o item volta a pedir conferência ("As pesquisas mudaram depois da conferência"). Marcar a
+partir de uma tela desatualizada é recusado (a pessoa não viu o que está gravado agora).
+
+**Desempenho:** a imagem é feita na primeira vez que alguém a vê (≈ 0,1 s) e guardada em disco; o comprovante não muda (o nome tem o SHA-256),
+então o navegador também a guarda. Um cadeado impede duas imagens sendo desenhadas ao mesmo tempo (o MuPDF não aceita).
+
+**Testes:** `tests/test_conferencia.py` (recorte da foto, cache, só arquivos do projeto, diferenças entre anúncios, conferência com marca, mudança
+e tela desatualizada, tabelas sem rolagem e as fotos nas telas).

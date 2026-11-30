@@ -605,6 +605,135 @@
   function conexao() { if (semConexao) { semConexao.hidden = navigator.onLine !== false; } }
   window.addEventListener('online', conexao); window.addEventListener('offline', conexao); conexao();
 
+  /* ------------------------------------------------------------------ visor: a página guardada de uma pesquisa, grande (pedido de 30/11/2026: ver o
+     produto e a vaga sem abrir o PDF). As setas (e as teclas ← →) passam para as outras pesquisas do mesmo item; Esc fecha. */
+  var visor = $('#visor');
+  if (visor && typeof visor.showModal === 'function') {
+    var vGrupo = [], vPos = 0, vPag = 1, vUltima = 0, vImg = $('#visor-img'), vAviso = $('#visor-carregando');
+    var vCarregar = function () {
+      var b = vGrupo[vPos];
+      vAviso.textContent = 'Carregando a página…'; vAviso.hidden = false; vImg.style.visibility = 'hidden';
+      vImg.onload = function () { vAviso.hidden = true; vImg.style.visibility = ''; $('#visor-pag-prox').disabled = !!(vUltima && vPag >= vUltima); };
+      vImg.onerror = function () {
+        if (vPag > 1) { vUltima = vPag - 1; vPag = vUltima; vCarregar(); return; }                  /* passou da última página: volta para ela */
+        vAviso.textContent = 'Não deu para mostrar esta página aqui. Use "Abrir o PDF".';
+      };
+      vImg.alt = 'Página ' + vPag + ' do comprovante: ' + (b.dataset.visorTitulo || '');
+      vImg.src = b.dataset.visorImg + '&n=' + vPag;
+      $('#visor-pag').textContent = 'Página ' + vPag + (vUltima ? ' de ' + vUltima : '');
+      $('#visor-pag-ant').disabled = vPag <= 1;
+      $('#visor-folha').scrollTop = 0;
+    };
+    var vMostrar = function () {
+      var b = vGrupo[vPos];
+      if (!b) { return; }
+      vPag = 1; vUltima = 0;
+      $('#visor-titulo').textContent = b.dataset.visorTitulo || '';
+      $('#visor-sub').textContent = b.dataset.visorSub || '';
+      var u = $('#visor-url'); u.hidden = !b.dataset.visorUrl; if (b.dataset.visorUrl) { u.href = b.dataset.visorUrl; }
+      $('#visor-pdf').href = b.dataset.visorPdf;
+      $('#visor-pos').textContent = vGrupo.length > 1 ? (vPos + 1) + ' de ' + vGrupo.length + ' · setas ← → do teclado para passar' : '';
+      $('#visor-ant').hidden = $('#visor-prox').hidden = vGrupo.length < 2;
+      $('#visor-ant').disabled = vPos === 0; $('#visor-prox').disabled = vPos >= vGrupo.length - 1;
+      vCarregar();
+    };
+    var vPassar = function (d) { var n = vPos + d; if (n >= 0 && n < vGrupo.length) { vPos = n; vMostrar(); } };
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-visor]') : null;
+      if (!b) { return; }
+      e.preventDefault();
+      var g = b.dataset.visorGrupo;
+      vGrupo = g ? $$('[data-visor]').filter(function (x) { return x.dataset.visorGrupo === g; }) : [b];
+      vPos = Math.max(0, vGrupo.indexOf(b));
+      vMostrar(); visor.showModal();
+    });
+    $('#visor-fechar').addEventListener('click', function () { visor.close(); });
+    $('#visor-ant').addEventListener('click', function () { vPassar(-1); });
+    $('#visor-prox').addEventListener('click', function () { vPassar(1); });
+    $('#visor-pag-ant').addEventListener('click', function () { if (vPag > 1) { vPag -= 1; vCarregar(); } });
+    $('#visor-pag-prox').addEventListener('click', function () { vPag += 1; vCarregar(); });
+    visor.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); vPassar(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); vPassar(1); }
+    });
+    visor.addEventListener('click', function (e) { if (e.target === visor) { visor.close(); } });     /* clique fora da janela fecha */
+  }
+
+  /* ------------------------------------------------------------------ conferência rápida: filtros, "conferido" sem recarregar a página, teclado */
+  var confLista = $('#conf-lista');
+  if (confLista) {
+    var cards = $$('.conf', confLista), atual = null, filtro = '', soFalta = $('#so-falta');
+    var visiveis = function () { return cards.filter(function (c) { return !c.hidden; }); };
+    var irPara = function (c, rolar) {
+      if (!c) { return; }
+      cards.forEach(function (x) { x.classList.toggle('is-atual', x === c); });
+      atual = c;
+      if (rolar !== false) { c.scrollIntoView({ block: 'start', behavior: 'smooth' }); c.focus({ preventScroll: true }); }
+      if (history.replaceState) { history.replaceState(null, '', '#' + c.id); }
+    };
+    var filtrar = function () {
+      cards.forEach(function (c) { c.hidden = (filtro && c.dataset.parte !== filtro) || (soFalta.checked && c.dataset.estado === 'conferido' && c !== atual); });
+      $('#conf-fim').hidden = visiveis().length > 0;
+    };
+    $$('[data-filtro]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        filtro = b.dataset.filtro;
+        $$('[data-filtro]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        filtrar();
+        var v = visiveis(); if (v.length) { irPara(v[0]); }
+      });
+    });
+    soFalta.addEventListener('change', filtrar);
+    var proximo = function (d, soOsQueFaltam) {
+      var v = visiveis(), i = atual ? v.indexOf(atual) : -1;
+      for (var n = i + d; n >= 0 && n < v.length; n += d) {
+        if (!soOsQueFaltam || v[n].dataset.estado !== 'conferido') { irPara(v[n]); return true; }
+      }
+      return false;
+    };
+    var pintar = function (c, estado) {
+      c.dataset.estado = estado;
+      c.classList.remove('conf--conferido', 'conf--mudou', 'conf--falta'); c.classList.add('conf--' + estado);
+      var f = $('form[data-conferir]', c), b = $('button', f), ok = estado === 'conferido';
+      f.elements.acao.value = ok ? 'desmarcar' : 'marcar';
+      b.className = 'btn ' + (ok ? 'btn--ok' : 'btn--secundario'); b.setAttribute('aria-pressed', ok ? 'true' : 'false');
+      b.title = ok ? 'Clique para desfazer' : 'Atalho: C';
+      $('span', b).textContent = ok ? 'Conferido' : 'Marcar como conferido';
+      var m = $('.conf__mudou', c); if (m && ok) { m.remove(); }
+    };
+    document.addEventListener('submit', function (e) {                       /* antes do envio comum (fase de captura): grava sem sair da tela */
+      var f = e.target;
+      if (!f.matches || !f.matches('form[data-conferir]') || !window.fetch) { return; }
+      e.preventDefault(); e.stopPropagation();
+      var c = f.closest('.conf'), marcando = f.elements.acao.value === 'marcar';
+      fetch(f.action, { method: 'POST', body: new FormData(f), headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.ok) { toast(d.mensagem || 'Não deu para gravar.', 'erro'); return; }
+          pintar(c, d.estado);
+          $('#conf-conta').innerHTML = '<b>' + d.conferidos + '</b> de ' + d.total + ' conferidos';
+          $('#conf-barra').style.width = (d.total ? d.conferidos * 100 / d.total : 0) + '%';
+          $('#conf-barra').parentNode.setAttribute('aria-valuenow', d.conferidos);
+          if (marcando) {
+            if (!proximo(1, true)) { toast(d.conferidos === d.total ? 'Tudo conferido.' : 'Conferido. Não há mais itens a conferir abaixo deste.', 'ok'); }
+            filtrar();
+          }
+        })
+        .catch(function () { toast('Sem contato com o sistema: confira se a janela do iniciar.bat continua aberta.', 'erro'); });
+    }, true);
+    confLista.addEventListener('click', function (e) { var c = e.target.closest('.conf'); if (c && c !== atual) { irPara(c, false); } });
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || (visor && visor.open) || ($('#modal-confirmar') || {}).open) { return; }
+      if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) { return; }
+      var k = (e.key || '').toLowerCase();
+      if (k === 'j') { e.preventDefault(); if (!proximo(1)) { toast('Este é o último item.'); } }
+      else if (k === 'k') { e.preventDefault(); if (!proximo(-1)) { toast('Este é o primeiro item.'); } }
+      else if (k === 'c' && atual) { e.preventDefault(); var f = $('form[data-conferir]', atual); if (f.requestSubmit) { f.requestSubmit(); } }
+      else if (k === 'f' && atual) { e.preventDefault(); var v = $('[data-visor]', atual); if (v) { v.click(); } }
+    });
+    var alvo = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    if (alvo && alvo.classList.contains('conf')) { irPara(alvo); } else { irPara(cards.filter(function (c) { return c.dataset.estado !== 'conferido'; })[0] || cards[0], false); }
+  }
+
   window.OSC = { toast: toast, confirmar: confirmar, moeda: moedaFinal, centavos: centavos, cnpjValido: cnpjValido, validar: validar };
 })();
 {% endraw %}

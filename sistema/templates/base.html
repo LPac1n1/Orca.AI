@@ -79,6 +79,26 @@
 </dialog>
 {% if pid is defined and pid %}<form id="f-revisar" method="post" action="/p/{{ pid }}/revisar" hidden>
   <input type="hidden" name="uma"><input type="hidden" name="acao"><input type="hidden" name="volta"></form>{% endif %}
+<dialog class="visor" id="visor" aria-labelledby="visor-titulo">
+  <div class="visor__topo">
+    <div class="visor__texto"><h2 class="visor__titulo" id="visor-titulo"></h2><p class="visor__sub" id="visor-sub"></p></div>
+    <div class="visor__acoes">
+      <a class="btn btn--secundario" id="visor-url" target="_blank" rel="noopener noreferrer">{{ icone('externo') }}Página no site</a>
+      <a class="btn btn--secundario" id="visor-pdf" target="_blank">{{ icone('pdf') }}Abrir o PDF</a>
+      <button type="button" class="btn btn--texto" id="visor-fechar" aria-label="Fechar (Esc)">{{ icone('fechar') }}</button>
+    </div>
+  </div>
+  <div class="visor__corpo">
+    <button type="button" class="visor__seta visor__seta--ant" id="visor-ant" aria-label="Pesquisa anterior (seta para a esquerda)"><span class="icone-volta">{{ icone('seta') }}</span></button>
+    <div class="visor__folha" id="visor-folha"><img id="visor-img" alt=""><p class="visor__carregando" id="visor-carregando">Carregando a página…</p></div>
+    <button type="button" class="visor__seta visor__seta--prox" id="visor-prox" aria-label="Próxima pesquisa (seta para a direita)">{{ icone('seta') }}</button>
+  </div>
+  <div class="visor__pe">
+    <span id="visor-pos" class="texto-apoio"></span>
+    <span class="linha"><button type="button" class="btn btn--texto" id="visor-pag-ant">Página anterior</button><span id="visor-pag" class="texto-apoio"></span>
+      <button type="button" class="btn btn--texto" id="visor-pag-prox">Próxima página</button></span>
+  </div>
+</dialog>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script>{% include "_app.js" %}</script>
 {% block scripts %}{% endblock %}

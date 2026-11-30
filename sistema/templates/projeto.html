@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% from "_ui.html" import icone, selo, ajuda, campo, migalhas, tarefas_em_andamento, catho_quadro with context %}
+{% from "_ui.html" import icone, selo, ajuda, campo, migalhas, tarefas_em_andamento, catho_quadro, cnpj_marca, foto with context %}
 {% from "_projeto_topo.html" import projeto_topo with context %}
 {% block titulo %}{{ p.nome }}{% endblock %}
 {% macro situacao(s) %}{% if s == 'erro' %}{{ selo('erro', 'Pendência') }}{% elif s == 'atencao' %}{{ selo('alerta', 'Revisar') }}{% else %}{{ selo('ok', 'Em ordem') }}{% endif %}{% endmacro %}
 {% set NOME_TIPO = {'mercado': 'Produtos de mercado', 'material': 'Outros materiais', 'sistema': 'Sistema ou software', 'servico': 'Serviço'} %}
 {% set ACAO_TIPO = {'mercado': 'Editar e pesquisar preços', 'material': 'Editar e pesquisar preços', 'sistema': 'Editar e cotar sistemas', 'servico': 'Editar e anexar propostas'} %}
-{% macro cnpj_situacao(c) %}{% set x = cache.get(c|cnpj) %}{% if not c %}{{ selo('erro', 'Sem CNPJ') }}{% elif not x %}{{ selo('neutro', 'CNPJ não consultado') }}{% elif x.situacao == 'ATIVA' %}{{ selo('ok', 'CNPJ ativo') }}{% else %}{{ selo('erro', 'CNPJ ' ~ x.situacao|lower) }}{% endif %}{% endmacro %}
 {% block migalhas %}{{ migalhas([('Projetos', '/')], p.nome) }}{% endblock %}
 {% block corpo %}
 {% set cargos = p.rubricas|selectattr('tipo', 'equalto', 'rh')|list %}
@@ -41,6 +40,8 @@
 Pode levar de 30 minutos a algumas horas. O andamento aparece na tela e você pode continuar usando o computador."
                 data-confirmar-botao="Começar a pesquisa">
             <button class="btn {{ 'btn--primario' if x.atual else 'btn--secundario' }}" {% if not cargos and not materiais %}disabled data-desabilitado{% endif %}>{{ icone('busca') }}Pesquisar tudo automaticamente</button></form>
+          {% if conf_resumo and conf_resumo.todos[1] %}<a class="btn btn--secundario" href="/p/{{ pid }}/conferir">{{ icone('olho') }}Conferir as pesquisas lado a lado
+            <span class="contador">{{ conf_resumo.todos[0] }}/{{ conf_resumo.todos[1] }}</span></a>{% endif %}
           {% if cargos or materiais %}<a class="btn btn--texto" href="/p/{{ pid }}/zerar-pesquisas" title="Apaga as vagas e os preços já pesquisados e pesquisa tudo de novo, com os mesmos itens. Você vê o que vai sair antes de confirmar.">{{ icone('desfazer') }}Apagar as pesquisas e refazer do zero</a>{% endif %}
           {{ ajuda('Pesquisar tudo', 'Para cada cargo: 3 vagas de empresas diferentes e com CNPJ ativo, primeiro com o título exato e, se faltar, com os títulos similares aceitos na tela do cargo. Para cada item: o mesmo produto em 3 lojas de empresas diferentes, as mais baratas. Sistemas: pelas ferramentas de referência. Cada pesquisa fica com o comprovante em PDF.') }}
           {% if n_antigos %}<form method="post" action="/p/{{ pid }}/comprovantes/refazer" id="f-comprovantes-refazer" data-confirmar="Guardar de novo {{ n_antigos }} comprovante(s)?"
@@ -105,28 +106,34 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
     </div></div>
   {% endif %}
   {% if cargos %}
-  <div class="tabela-rolagem">
-    <table class="tabela tabela--cartoes">
-      <thead><tr><th scope="col" class="col-item">Cargo</th><th scope="col">Carga</th><th scope="col" style="min-width: 270px">As 3 pesquisas</th>
-        <th scope="col" class="n">Média</th><th scope="col" class="n">Máximo mensal</th><th scope="col" class="n">Valor mensal no plano</th><th scope="col" class="n">Total</th><th scope="col">Situação</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
-      <tbody>
-      {% for r in cargos %}
-      {% set mx = mensal_maximo_rh(r, p.config) %}
-      <tr id="item{{ r.item }}">
-        <th scope="row" data-rotulo="Cargo"><span class="texto-apoio">Item {{ r.item }}</span><br>{{ r.cargo }}
-          {% if r.quantidade > 1 %}<div>{{ selo('info', r.quantidade ~ ' profissionais') }}</div>{% endif %}
-          <div class="texto-apoio">{{ {'RECIBO_MEI': 'Recibo / MEI', 'PJ': 'PJ', 'CLT': 'CLT'}[r.regime] }}</div></th>
-        <td data-rotulo="Carga">{{ r.horas_mes }} h por mês<div class="texto-apoio">durante {{ r.meses }} meses{% if r.faixa_pretendida %} · faixa pretendida {{ r.faixa_pretendida|brl }}{% endif %}</div></td>
-        <td data-rotulo="As 3 pesquisas">{% for q in r.pesquisas %}<div>{{ (q.valor or q.faixa_min)|brl }} · {{ q.nome or 'empresa não informada' }} {{ cnpj_situacao(q.cnpj) }}</div>{% else %}<span class="texto-apoio">nenhuma pesquisa ainda</span>{% endfor %}</td>
-        <td class="n" data-rotulo="Média">{{ media_rh(r)|brl }}</td><td class="n" data-rotulo="Máximo mensal">{{ mx[0]|brl }}</td>
-        <td class="n" data-rotulo="Valor mensal no plano"><b class="marca-texto">{{ r.valor_mensal_plano|brl }}</b>{% if r.quantidade > 1 %}<div class="texto-apoio">por profissional{% if r.valor_mensal_plano %}<br>
-            {{ r.quantidade }} × = {{ (r.valor_mensal_plano * r.quantidade)|brl }} por mês{% endif %}</div>{% endif %}</td>
-        <td class="n" data-rotulo="Total">{{ total_rubrica(r)|brl }}{% if r.quantidade > 1 %}<div class="texto-apoio">{{ r.quantidade }} × {{ r.meses }} meses</div>{% endif %}</td><td data-rotulo="Situação">{{ situacao(st('Item %d' % r.item)) }}</td>
-        <td class="acoes"><a class="btn btn--secundario" href="/p/{{ pid }}/rh/{{ r.item }}">{{ icone('editar') }}Editar<span class="so-leitor"> o item {{ r.item }}, {{ r.cargo }}</span></a></td>
-      </tr>
-      {% endfor %}
-      </tbody>
-    </table>
+  <div class="plano-barra">
+    <span class="texto-apoio">Clique no nome do cargo para editar. O ícone ao lado da empresa mostra a situação do CNPJ.</span>
+    <a class="btn btn--secundario" href="/p/{{ pid }}/conferir#c-rh-{{ cargos[0].item }}">{{ icone('olho') }}Conferir as vagas lado a lado{% if conf_resumo %} <span class="contador">{{ conf_resumo.rh[0] }}/{{ conf_resumo.rh[1] }}</span>{% endif %}</a>
+  </div>
+  <div class="plano plano--cargos" role="table" aria-label="Cargos de mão de obra e as 3 pesquisas de salário">
+    <div class="plano__cabecalho" role="row">
+      <span role="columnheader">Cargo</span>{% for k in range(3) %}<span role="columnheader">Vaga {{ k + 1 }}</span>{% endfor %}
+      <span role="columnheader" class="n">Média e máximo</span><span role="columnheader" class="n">No plano (mês)</span><span role="columnheader" class="n">Total</span>
+    </div>
+    {% for r in cargos %}{% set mx = mensal_maximo_rh(r, p.config) %}
+    <div class="plano__linha" role="row" id="item{{ r.item }}">
+      <div class="plano__nome" role="rowheader">
+        <a class="plano__link" href="/p/{{ pid }}/rh/{{ r.item }}"><span class="plano__num">Item {{ r.item }}</span>{{ r.cargo }}</a>
+        <span class="plano__detalhes">{{ r.horas_mes }} h por mês · {{ r.meses }} meses · {{ {'RECIBO_MEI': 'Recibo / MEI', 'PJ': 'PJ', 'CLT': 'CLT'}[r.regime] }}{% if r.faixa_pretendida %} · faixa pretendida {{ r.faixa_pretendida|brl }}{% endif %}</span>
+        {% if r.quantidade > 1 %}<span>{{ selo('info', r.quantidade ~ ' profissionais') }}</span>{% endif %}
+      </div>
+      {% for k in range(3) %}{% set q = r.pesquisas[k] if k < r.pesquisas|length else none %}
+      <div class="plano__pesquisa" role="cell"><span class="plano__rotulo">Vaga {{ k + 1 }}</span>
+        {% if q %}<div class="plano__dados"><b class="plano__valor">{{ (q.valor or q.faixa_min)|brl }}</b>
+          <span class="plano__empresa" title="{{ q.nome }}{% if q.plataforma %} ({{ q.plataforma }}){% endif %}">{{ cnpj_marca(q.cnpj, cache) }}{{ q.nome or 'empresa não informada' }}</span></div>
+        {% else %}<span class="plano__falta">{{ 'nenhuma pesquisa ainda' if not r.pesquisas else 'falta esta vaga' }}</span>{% endif %}
+      </div>{% endfor %}
+      <div class="plano__cel n" role="cell"><span class="plano__rotulo">Média e máximo</span>{{ media_rh(r)|brl }}<small>máximo {{ mx[0]|brl }}</small></div>
+      <div class="plano__cel n" role="cell"><span class="plano__rotulo">No plano (mês)</span><b class="marca-texto">{{ r.valor_mensal_plano|brl }}</b>
+        {%- if r.quantidade > 1 %}<small>por profissional{% if r.valor_mensal_plano %}; {{ r.quantidade }} × = {{ (r.valor_mensal_plano * r.quantidade)|brl }}{% endif %}</small>{% endif %}</div>
+      <div class="plano__cel n plano__fim" role="cell"><span class="plano__rotulo">Total</span>{{ total_rubrica(r)|brl }}{{ situacao(st('Item %d' % r.item)) }}</div>
+    </div>
+    {% endfor %}
   </div>
   {% else %}
   <div class="vazio">{{ icone('pessoas') }}
@@ -167,25 +174,42 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
       <a class="btn btn--secundario" href="/p/{{ pid }}/mat/{{ r.item }}">{{ icone('editar') }}{{ ACAO_TIPO[tp] }}<span class="so-leitor"> do item {{ r.item }}</span></a>
     </div>
     {% if r.subitens %}
-    <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Itens e preços do item {{ r.item }}">
-      <table class="tabela">
-        {% set proprias = r.subitens|selectattr('fontes')|list %}{# itens com as suas próprias lojas: o cabeçalho não pode trazer o nome de uma loja só #}
-        <thead><tr><th scope="col" class="col-item">Item da rubrica</th><th scope="col" class="n">Quantidade</th>
-          {% for f in r.fontes %}<th scope="col" class="n">{% if proprias or not f.nome %}Pesquisa {{ loop.index }}{% else %}{{ f.nome }}{% if f.cnpj %}<div class="texto-apoio">{{ f.cnpj|cnpj }} {{ cnpj_situacao(f.cnpj) }}</div>{% endif %}{% endif %}</th>{% endfor %}
-          <th scope="col" class="n">Média</th><th scope="col" class="n">Valor no plano</th><th scope="col">Situação</th></tr></thead>
-        <tbody>
-        {% for s in r.subitens %}{% set fs = fontes_do_subitem(r, s) %}
-        <tr><th scope="row">{{ descricao_completa(s) }}
-            {% if s.nivel %}<div class="texto-apoio">Produto trocado ({{ {1: 'parecido', 2: 'relacionado', 3: 'da categoria da rubrica'}[s.nivel] }}). Pedido original: {{ s.descricao_original }}</div>{% endif %}
-            {% if s.confirmacao %}<div style="margin-top: var(--esp-1)">{% if s.confirmacao == 'EAN nas 3 lojas' %}{{ selo('ok', 'Mesmo código de barras nas 3 lojas') }}{% else %}{{ selo('neutro', 'Confirmado por: ' ~ s.confirmacao, quebra=true) }}{% endif %}</div>{% endif %}</th>
-          <td class="n">{{ s.qtd }}</td>
-          {% for v in s.precos %}<td class="n">{{ v|brl }}{% if s.fontes|length == 3 %}<div class="texto-apoio">{{ fs[loop.index0].plataforma or fs[loop.index0].nome }}</div>{% endif %}</td>{% endfor %}
-          <td class="n">{{ media_subitem(s)|brl }}</td><td class="n"><b class="marca-texto">{{ s.valor_plano|brl }}</b>{% if s.qtd > 1 and s.valor_plano %}<div class="texto-apoio">{{ s.qtd }} × = {{ (s.valor_plano * s.qtd)|brl }} por mês</div>{% endif %}</td>
-          <td>{{ situacao(st('Item %d – %s / %s' % (r.item, r.descricao, s.descricao))) }}</td></tr>
-        {% endfor %}
-        </tbody>
-        <tfoot><tr><th scope="row">Total de cada orçamento</th><td></td>{% for t in tf %}<td class="n">{{ t|brl }}</td>{% endfor %}<td></td><td></td><td></td></tr></tfoot>
-      </table>
+    <div class="plano plano--produtos" role="table" aria-label="Itens e preços do item {{ r.item }}">
+      <div class="plano__cabecalho" role="row">
+        <span role="columnheader">Item da rubrica</span><span role="columnheader" class="n">Qtd.</span>{% for k in range(3) %}<span role="columnheader">Pesquisa {{ k + 1 }}</span>{% endfor %}
+        <span role="columnheader" class="n">Média</span><span role="columnheader" class="n">No plano</span><span role="columnheader">Situação</span>
+      </div>
+      {% for s in r.subitens %}{% set fs = fontes_do_subitem(r, s) %}{% set i = loop.index0 %}
+      <div class="plano__linha" role="row">
+        <div class="plano__nome" role="rowheader">
+          <a class="plano__link" href="/p/{{ pid }}/mat/{{ r.item }}#sub{{ i }}">{{ descricao_completa(s) }}</a>
+          {% if s.nivel %}<span class="plano__detalhes">Produto trocado ({{ {1: 'parecido', 2: 'relacionado', 3: 'da categoria da rubrica'}[s.nivel] }}). Pedido original: {{ s.descricao_original }}</span>{% endif %}
+          {% if s.confirmacao %}<span>{% if s.confirmacao == 'EAN nas 3 lojas' %}{{ selo('ok', 'Mesmo código de barras nas 3 lojas') }}{% else %}{{ selo('neutro', 'Confirmado por: ' ~ s.confirmacao, quebra=true) }}{% endif %}</span>{% endif %}
+        </div>
+        <div class="plano__cel n plano__qtd" role="cell"><span class="plano__rotulo">Qtd.</span>{{ s.qtd }}</div>
+        {% for k in range(3) %}{% set v = s.precos[k] if k < s.precos|length else none %}{% set fk = fs[k] if k < fs|length else none %}
+        <div class="plano__pesquisa" role="cell"><span class="plano__rotulo">Pesquisa {{ k + 1 }}</span>
+          {% if fk and fk.evidencia.arquivo %}{{ foto(pid, fk.evidencia.arquivo, 'Pesquisa ' ~ (k + 1) ~ ': ' ~ (fk.plataforma or fk.nome), grupo='p%d-%d' % (r.item, i),
+                                                    titulo=descricao_completa(s) ~ ' · pesquisa ' ~ (k + 1) ~ ': ' ~ (fk.plataforma or fk.nome),
+                                                    sub=((s.produtos[k] if k < s.produtos|length else '') or '') ~ ' · ' ~ (v|brl), url=fk.evidencia.url, classe='plano__foto') }}
+          {% else %}<span class="plano__foto is-sem-imagem" aria-hidden="true">{{ icone('imagem') }}</span>{% endif %}
+          <div class="plano__dados">{% if v %}<b class="plano__valor">{{ v|brl }}</b>{% else %}<span class="plano__falta">sem preço</span>{% endif %}
+            {% if fk and (fk.plataforma or fk.nome) %}<span class="plano__empresa" title="{{ fk.nome }}">{{ fk.plataforma or fk.nome }}</span>{% endif %}</div>
+        </div>{% endfor %}
+        <div class="plano__cel n" role="cell"><span class="plano__rotulo">Média</span>{{ media_subitem(s)|brl }}</div>
+        <div class="plano__cel n" role="cell"><span class="plano__rotulo">No plano</span><b class="marca-texto">{{ s.valor_plano|brl }}</b>
+          {%- if s.qtd > 1 and s.valor_plano %}<small>{{ s.qtd }} × = {{ (s.valor_plano * s.qtd)|brl }} por mês</small>{% endif %}</div>
+        <div class="plano__cel plano__fim" role="cell"><span class="plano__rotulo">Situação</span>{{ situacao(st('Item %d – %s / %s' % (r.item, r.descricao, s.descricao))) }}</div>
+      </div>
+      {% endfor %}
+      <div class="plano__linha plano__linha--total" role="row">
+        <div class="plano__nome" role="rowheader">Total de cada orçamento</div>
+        {% for t in tf %}<div class="plano__pesquisa" role="cell"><span class="plano__rotulo">Pesquisa {{ loop.index }}</span><b class="plano__valor">{{ t|brl }}</b></div>{% endfor %}
+      </div>
+    </div>
+    <div class="plano-barra plano-barra--pe">
+      <span class="texto-apoio">Clique no nome do item para editar; na foto, para ver a página guardada de cada loja.</span>
+      <a class="btn btn--texto" href="/p/{{ pid }}/conferir#c-mat-{{ r.item }}-0">{{ icone('olho') }}Conferir os {{ r.subitens|length }} itens lado a lado</a>
     </div>
     {% else %}
     <p class="texto-apoio">Esta rubrica ainda não tem itens. Clique em "{{ ACAO_TIPO[tp] }}" para cadastrar.</p>

@@ -10,7 +10,7 @@ from typing import List
 from urllib.parse import quote
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from orcamento import db, tarefas, servico, orgaos
@@ -113,6 +113,8 @@ ICONES = {   # desenhos de traço, 24×24, sem arquivos externos (o sistema func
     'lua': '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
     'sol': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
     'vassoura': '<path d="M14 4l6 6"/><path d="M17 7 9 15"/><path d="M9 15c-3 0-5 2-6 5h8c2-1 3-3 2-5z"/>',
+    'olho': '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    'imagem': '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
 }
 tpl.env.filters.update(moeda=moeda, data_br=data_br, duracao=duracao)
 def ia_estado():
@@ -526,8 +528,14 @@ def projeto(request: Request, pid: int, msg: str = ''):
         n_antigos = len(servico.comprovantes_a_refazer(p))
     except Exception:
         n_antigos = 0
+    try:   # quantos itens já foram conferidos na tela "Conferir as pesquisas"
+        its = _conferencia(p, pid)
+        conta = lambda xs: (sum(1 for x in xs if x['estado'] == 'conferido'), len(xs))
+        conf_resumo = dict(todos=conta(its), rh=conta([x for x in its if x['tipo'] == 'rh']))
+    except Exception:
+        conf_resumo = None
     return tpl.TemplateResponse(request, 'projeto.html', dict(ctx, msg=msg, guia=guia_do_projeto(p, ctx['res']), n_cnpjs=len(usos_cnpj(p)),
-                                                             n_antigos=n_antigos))
+                                                             n_antigos=n_antigos, conf_resumo=conf_resumo))
 
 
 @app.post('/p/{pid}/remover')
@@ -1565,14 +1573,86 @@ async def carrinho(pid: int, item: int, k: int, arquivo: UploadFile = File(...))
     return RedirectResponse(f'/p/{pid}/mat/{item}?leitura={msg}', status_code=303)
 
 
+def _arquivo_do_projeto(pid, rel):
+    """Caminho de uma evidência guardada, só se ela é deste projeto (nunca um arquivo de fora da pasta dele); None se não for."""
+    base = os.path.realpath(os.path.join(db.PASTA_DADOS, 'projetos', str(pid)))
+    alvo = os.path.realpath(os.path.join(db.PASTA_DADOS, rel or ''))
+    return alvo if alvo.startswith(base + os.sep) and os.path.isfile(alvo) else None
+
+
 @app.get('/p/{pid}/arquivo')
 def arquivo(pid: int, rel: str):
     """Abre uma evidência guardada (somente arquivos deste projeto)."""
-    base = os.path.realpath(os.path.join(db.PASTA_DADOS, 'projetos', str(pid)))
-    alvo = os.path.realpath(os.path.join(db.PASTA_DADOS, rel))
-    if not alvo.startswith(base + os.sep) or not os.path.isfile(alvo):
+    alvo = _arquivo_do_projeto(pid, rel)
+    if not alvo:
         return HTMLResponse('Arquivo não encontrado.', status_code=404)
     return FileResponse(alvo)
+
+
+@app.get('/p/{pid}/imagem')
+def imagem_do_comprovante(pid: int, rel: str, tipo: str = 'mini', n: int = 1):
+    """A foto do produto ou a página, tiradas do comprovante em PDF (orcamento/imagens.py). O comprovante não muda (o nome tem o SHA-256):
+    o navegador pode guardar a imagem para sempre."""
+    from orcamento import imagens
+    alvo = _arquivo_do_projeto(pid, rel)
+    feito = imagens.imagem(alvo, rel, tipo, n) if alvo and alvo.lower().endswith('.pdf') else None
+    if not feito:
+        return Response(status_code=404)
+    return Response(content=feito[0], media_type=feito[1], headers={'Cache-Control': 'private, max-age=31536000, immutable'})
+
+
+# ------------------------------------------------------------------ conferência rápida das pesquisas
+def _conferencia(p, pid):
+    from orcamento import conferencia
+    its = conferencia.itens(p)
+    conf = db.conferidos(pid)
+    for it in its:
+        it['estado'] = conferencia.situacao(it, conf)
+        it['quando'] = (conf.get(it['chave']) or {}).get('quando')
+        it['id'] = f"c-rh-{it['item']}" if it['tipo'] == 'rh' else f"c-mat-{it['item']}-{it['indice']}"
+    return its
+
+
+@app.get('/p/{pid}/conferir', response_class=HTMLResponse)
+def conferir(request: Request, pid: int, msg: str = ''):
+    """Cada cargo e cada item de material com as 3 pesquisas lado a lado (pedido de 30/11/2026): conferir de uma vez, sem abrir item por item."""
+    p, v = abrir(pid)
+    if p is None:
+        return HTMLResponse('Projeto não encontrado. <a href="/">Voltar</a>', status_code=404)
+    its = _conferencia(p, pid)
+    partes = [('rh', 'Mão de obra', sum(1 for x in its if x['tipo'] == 'rh'))] if any(x['tipo'] == 'rh' for x in its) else []
+    for r in sorted(p.rubricas, key=lambda x: x.item):
+        n = sum(1 for x in its if x['parte'] == f'mat-{r.item}')
+        if n:
+            partes.append((f'mat-{r.item}', f'Item {r.item} — {r.descricao}', n))
+    return tpl.TemplateResponse(request, 'conferir.html', dict(contexto(p, pid, v), itens=its, partes=partes, msg=msg,
+                                                               n_conferidos=sum(1 for x in its if x['estado'] == 'conferido')))
+
+
+@app.post('/p/{pid}/conferir')
+def conferir_marcar(request: Request, pid: int, chave: str = Form(...), assinatura: str = Form(''), acao: str = Form('marcar')):
+    """Marca (ou desmarca) um item como conferido. A marca guarda a assinatura das pesquisas que a pessoa viu: se a tela estava
+    desatualizada (as pesquisas mudaram depois que ela abriu), a marca não é feita e a pessoa é avisada."""
+    p, _ = db.carregar(pid)
+    its = _conferencia(p, pid)
+    it = next((x for x in its if x['chave'] == chave), None)
+    quer_json = 'application/json' in (request.headers.get('accept') or '')
+    if it is None or (acao == 'marcar' and assinatura and assinatura != it['assinatura']):
+        msg = ('Este item não existe mais no plano.' if it is None else
+               'As pesquisas deste item mudaram depois que a tela foi aberta. Recarregue a página e confira de novo.')
+        if quer_json:
+            return JSONResponse(dict(ok=False, mensagem=msg), status_code=409)
+        return RedirectResponse(f'/p/{pid}/conferir?msg={quote(msg)}', status_code=303)
+    titulo = f"item {it['item']}: {it['titulo']}"
+    if acao == 'marcar':
+        db.marcar_conferido(pid, chave, it['assinatura'], titulo)
+    else:
+        db.desmarcar_conferido(pid, chave, titulo)
+    its = _conferencia(p, pid)
+    feitos = sum(1 for x in its if x['estado'] == 'conferido')
+    if quer_json:
+        return JSONResponse(dict(ok=True, estado=next(x['estado'] for x in its if x['chave'] == chave), conferidos=feitos, total=len(its)))
+    return RedirectResponse(f"/p/{pid}/conferir#{it['id']}", status_code=303)
 
 
 # ------------------------------------------------------------------ base da Receita

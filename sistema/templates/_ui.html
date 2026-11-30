@@ -101,6 +101,28 @@
 {%- endif %}
 {%- endmacro -%}
 
+{#- cnpj_marca(c, cache): a situação do CNPJ num ícone pequeno (o número e a situação aparecem ao passar o mouse e no leitor de tela). -#}
+{%- macro cnpj_marca(c, cache) -%}
+{%- set x = cache.get(c|cnpj) if c else none -%}
+{%- if not c %}<span class="cnpj cnpj--erro" title="Sem CNPJ">{{ icone('erro') }}<span class="so-leitor">Sem CNPJ</span></span>
+{%- elif not x %}<span class="cnpj cnpj--neutro" title="CNPJ {{ c|cnpj }}: ainda não consultado">{{ icone('ponto') }}<span class="so-leitor">CNPJ {{ c|cnpj }} ainda não consultado</span></span>
+{%- elif x.situacao == 'ATIVA' %}<span class="cnpj cnpj--ok" title="CNPJ {{ c|cnpj }}: ativo">{{ icone('certo') }}<span class="so-leitor">CNPJ {{ c|cnpj }} ativo</span></span>
+{%- else %}<span class="cnpj cnpj--erro" title="CNPJ {{ c|cnpj }}: {{ (x.situacao or '')|lower }}">{{ icone('erro') }}<span class="so-leitor">CNPJ {{ c|cnpj }} {{ (x.situacao or '')|lower }}</span></span>{% endif -%}
+{%- endmacro -%}
+
+{#- foto(pid, arquivo, rotulo, ...): miniatura tirada do comprovante em PDF (tipo 'foto' = a foto do produto; 'mini' = a página pequena).
+    Clicar abre o visor (a página grande, com as outras pesquisas do mesmo grupo nas setas). Pedido de 30/11/2026: ver o produto sem abrir o PDF. -#}
+{%- macro foto(pid, arquivo, rotulo, tipo='foto', grupo='', titulo='', sub='', url='', classe='foto') -%}
+{%- if arquivo -%}
+<button type="button" class="{{ classe }}" data-visor data-visor-grupo="{{ grupo }}" data-visor-titulo="{{ titulo or rotulo }}" data-visor-sub="{{ sub }}"
+        data-visor-img="/p/{{ pid }}/imagem?rel={{ arquivo|urlencode }}&amp;tipo=pagina" data-visor-pdf="/p/{{ pid }}/arquivo?rel={{ arquivo|urlencode }}"
+        data-visor-url="{{ url or '' }}" title="Ver a página guardada ({{ rotulo }})">
+  <img src="/p/{{ pid }}/imagem?rel={{ arquivo|urlencode }}&amp;tipo={{ tipo }}" alt="{{ rotulo }}" loading="lazy" decoding="async"></button>
+{%- else -%}
+<span class="{{ classe }} is-sem-imagem" aria-hidden="true">{{ icone('imagem') }}</span>
+{%- endif -%}
+{%- endmacro -%}
+
 {#- vizinhos(p, pid, r): o item anterior e o seguinte do plano, na tela de um cargo ou rubrica (pedido de 28/11/2026: conferir item por item
     sem voltar à tela do projeto a cada vez). -#}
 {%- macro vizinhos(p, pid, r) -%}

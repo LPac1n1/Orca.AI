@@ -2,6 +2,14 @@
 
 Monta e confere a **Grade Comparativa** e o **Plano de Aplicação** de projetos sociais para o órgão que vai analisá-los. Já vem com as regras estabelecidas pela Secretaria da Justiça e Cidadania de SP (SEJC) (o levantamento está em [../FASE0_SEJC.md](../FASE0_SEJC.md)); as de qualquer outro órgão são cadastradas pela tela "Órgãos". As decisões da OSC e os testes que justificam cada regra estão em [../FASE1B_RESULTADOS.md](../FASE1B_RESULTADOS.md).
 
+## Tabelas sem rolagem, conferência rápida e a foto de cada produto (30/11/2026) — `tests/test_conferencia.py`, detalhes em [INTERFACE.md §17](INTERFACE.md)
+
+| Pedido | O que mudou |
+|---|---|
+| "Difícil de entender a coluna 'As 3 pesquisas' (muita informação numa coluna estreita); em alguns tamanhos de tela é preciso rolar para o lado para ver tudo e editar" | As tabelas da tela do projeto viraram **linhas em grade**: cada vaga e cada pesquisa na **sua coluna** (valor, empresa e o ícone da situação do CNPJ). Em tela menor, a linha se reorganiza (nome e situação em cima, as 3 pesquisas lado a lado, os valores embaixo); no celular, uma coisa por linha. **Nenhuma rolagem para o lado.** O nome do cargo ou do item é o link para editar |
+| "Revisar os produtos e cargos de maneira rápida, sem abrir e sair de um por um" | Tela nova **Conferir as pesquisas** (`/p/{pid}/conferir`): cada cargo e cada item com o que foi pedido e as **3 pesquisas lado a lado** — foto, título do anúncio, loja ou empresa, CNPJ, preço ou salário, data, link da página e o PDF. As palavras de um anúncio que não aparecem nos outros (na vaga, que não estão no título do cargo) ficam **destacadas**: é onde está a diferença (400 g × 500 g, Integral × Tradicional, Assistente × Auxiliar). Filtros por parte do plano e "só o que falta"; **Marcar como conferido** grava sem recarregar e passa para o próximo; teclado: **J/K** próximo/anterior, **C** conferido, **F** ver as páginas. A marca não cria versão do projeto (fica no registro de eventos) e **volta a "falta conferir" sozinha** se a pesquisa mudar depois (outra loja, outro preço, outro comprovante). Entradas: no passo "Pesquise vagas e preços" (com a contagem), em Mão de obra e no pé de cada rubrica |
+| "Em cada produto, uma print ou foto do produto do site, sem ter que abri-lo" | A **foto do produto** sai do próprio comprovante em PDF (a página inteira guardada tem a foto dentro): a maior imagem quase quadrada da 1ª página, recortada (`orcamento/imagens.py`). Aparece ao lado de cada preço na tela do projeto, na linha de cada item e no cartão de cada pesquisa da rubrica, e grande na conferência. Clicar abre o **visor**: a página guardada, grande, com as setas (← →) passando pelas 3 lojas, e os links "Página no site" e "Abrir o PDF". Na vaga, a miniatura é a página do anúncio. Sem internet: é o que a Secretaria vai ver. As imagens ficam guardadas fora do OneDrive (`%LOCALAPPDATA%\OrcamentoOSC\miniaturas`); a primeira vez de cada uma leva uma fração de segundo |
+
 ## Visual mais simples, paleta índigo, menu no alto e abrir-e-fechar (30/11/2026) — `tests/test_usabilidade.py`, detalhes em [INTERFACE.md §16](INTERFACE.md)
 
 O visual de 28/11 ficou estilizado demais. Agora: **menu de volta ao alto** (preso ao rolar), **fundo liso**, uma cor de marca (**índigo**) e as cores
@@ -458,7 +466,7 @@ Os dados ficam em `sistema/dados/`, com cópia na nuvem pelo OneDrive. Base da R
 - Item sem nenhum produto igual em 3 lojas, nem parecido, nem da categoria da rubrica: fica com pendência para a sua decisão.
 
 ## Testes
-`python -m pytest -q tests`: 289 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
+`python -m pytest -q tests`: 293 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
 - o caso real do Parecer 8;
 - os casos-armadilha de identidade de produto;
 - o título exato das vagas;

@@ -1,6 +1,6 @@
 {#- Peças comuns às telas de rubrica (produtos, sistema, serviço). Importar com contexto:
     {% from "_rubrica.html" import pesquisa_cartao, linhas_novas, barra_salvar, dados_rubrica, excluir_rubrica, formularios_pdf with context %} -#}
-{%- from "_ui.html" import icone, selo, ajuda, campo, situacao_selo -%}
+{%- from "_ui.html" import icone, selo, ajuda, campo, situacao_selo, foto -%}
 
 {#- Lista de itens recolhíveis: cada item é uma linha-resumo (item_resumo) e só abre o conteúdo completo ao clicar. Pedido da OSC: ver os itens
     em lista, sem rolar uma tela inteira para chegar ao próximo. itens_barra = botões de abrir/recolher todos; itens_cabecalho = nomes das colunas. -#}
@@ -21,7 +21,8 @@
 {%- macro item_resumo(s, i, fs, situacao, rotulo='Item', pesquisa='Pesquisa') -%}
 <summary class="item-resumo">
   <span class="item-resumo__n"><span class="so-leitor">{{ rotulo }} </span>{{ i + 1 }}</span>
-  <h3 class="item-resumo__nome" id="t-sub{{ i }}">{{ descricao_completa(s) }}</h3>
+  {%- set fc = (fs|selectattr('evidencia.arquivo')|list)[:1] %}
+  <h3 class="item-resumo__nome" id="t-sub{{ i }}">{% if fc %}<img class="item-resumo__foto" src="/p/{{ pid }}/imagem?rel={{ fc[0].evidencia.arquivo|urlencode }}&amp;tipo=foto" alt="" loading="lazy" decoding="async">{% endif %}<span>{{ descricao_completa(s) }}</span></h3>
   <span class="item-resumo__dados">
     <span class="item-resumo__celula n"><span class="item-resumo__rotulo">Qtd. </span>{{ s.qtd }}</span>
     {% for k in range(3) %}{% set fk = fs[k] if k < fs|length else none %}{% set v = s.precos[k] if k < s.precos|length else none %}
@@ -46,6 +47,9 @@
 <div class="pesquisa" role="group" aria-labelledby="t-p{{ uid }}" id="p{{ uid }}">
   <div class="pesquisa__titulo"><span id="t-p{{ uid }}">{{ titulo }} {{ k + 1 }}</span>
     {% if ok %}{{ selo('ok', 'Comprovada') }}{% elif v or (fk and fk.nome) %}{{ selo('alerta', 'Pendente') }}{% else %}{{ selo('neutro', 'Em branco') }}{% endif %}</div>
+  {% if fk and fk.evidencia.arquivo %}{{ foto(pid, fk.evidencia.arquivo, titulo ~ ' ' ~ (k + 1) ~ ': ' ~ (fk.plataforma or fk.nome),
+                                            grupo='sub' ~ i, titulo=titulo ~ ' ' ~ (k + 1) ~ ': ' ~ (fk.plataforma or fk.nome),
+                                            sub=((s.produtos[k] if k < s.produtos|length else '') or '') ~ ' · ' ~ (v|brl), url=fk.evidencia.url, classe='pesquisa__foto') }}{% endif %}
   {{ campo('sp' ~ uid, preco, valor=v|moeda, mascara='moeda') }}
   <div class="texto-apoio">
     {% if fk and (fk.plataforma or fk.nome) %}<div><b>{{ fk.plataforma or fk.nome }}</b></div>{% endif %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icone, selo, migalhas, situacao_selo, cnpj_marca, foto %}
+{% block titulo %}Conferir as pesquisas — {{ p.nome }}{% endblock %}
+{% block migalhas %}{{ migalhas([('Projetos', '/'), (p.nome, '/p/%d' % pid)], 'Conferir as pesquisas') }}{% endblock %}
+{% macro texto_marcado(partes, vazio) %}{% for t, d in partes %}{% if d %}<mark class="diferenca">{{ t }}</mark>{% else %}{{ t }}{% endif %}{% else %}<span class="texto-apoio">{{ vazio }}</span>{% endfor %}{% endmacro %}
+{% set REGIME = {'RECIBO_MEI': 'Recibo / MEI', 'PJ': 'PJ', 'CLT': 'CLT'} %}
+{% block corpo %}
+<header class="cabecalho cabecalho__linha">
+  <div>
+    <h1>Conferir as pesquisas</h1>
+    <p class="cabecalho__intro">Cada cargo e cada item com as 3 pesquisas lado a lado: o que foi pedido e o que cada site mostra, com a foto, o preço e a
+      empresa. Palavras de um anúncio que não aparecem nos outros dois (na vaga, que não estão no título do cargo) ficam <mark class="diferenca">destacadas</mark>:
+      é onde costuma estar a diferença. Clique numa foto para ver a página guardada. Conferiu? Marque, e a tela passa para o próximo.</p>
+  </div>
+  <a class="btn btn--secundario" href="/p/{{ pid }}">{{ icone('seta') }}Voltar ao projeto</a>
+</header>
+
+{% if msg %}<div class="aviso aviso--alerta" role="status">{{ icone('alerta') }}<div class="aviso__corpo">{{ msg }}</div></div>{% endif %}
+
+{% if not itens %}
+<div class="vazio">{{ icone('olho') }}<p class="vazio__titulo">Nada para conferir ainda.</p>
+  <p>Os cargos e os itens aparecem aqui com as suas pesquisas. Cadastre o plano e pesquise.</p>
+  <a class="btn btn--secundario" href="/p/{{ pid }}">Voltar ao projeto</a></div>
+{% else %}
+{% set pct = (n_conferidos * 100 / itens|length)|round(1) %}
+<div class="conf-barra" role="region" aria-label="Filtros e andamento da conferência">
+  <div class="conf-barra__linha">
+    <div class="filtros" role="group" aria-label="Mostrar">
+      <button type="button" class="filtro" data-filtro="" aria-pressed="true">Tudo <span class="contador">{{ itens|length }}</span></button>
+      {% for k, nome, n in partes %}<button type="button" class="filtro" data-filtro="{{ k }}" aria-pressed="false">{{ nome }} <span class="contador">{{ n }}</span></button>{% endfor %}
+    </div>
+    <label class="escolha conf-barra__so"><input type="checkbox" id="so-falta"><span class="escolha__texto">Só o que falta conferir</span></label>
+  </div>
+  <div class="conf-barra__linha">
+    <div class="conf-barra__andamento">
+      <div class="progresso" role="progressbar" aria-label="Itens conferidos" aria-valuemin="0" aria-valuemax="{{ itens|length }}" aria-valuenow="{{ n_conferidos }}">
+        <div class="progresso__barra" id="conf-barra" style="width: {{ pct }}%"></div></div>
+      <span id="conf-conta" aria-live="polite"><b>{{ n_conferidos }}</b> de {{ itens|length }} conferidos</span>
+    </div>
+    <p class="conf-barra__atalhos texto-apoio">Teclado: <kbd class="atalho">J</kbd> próximo · <kbd class="atalho">K</kbd> anterior ·
+      <kbd class="atalho">C</kbd> conferido · <kbd class="atalho">F</kbd> ver as páginas</p>
+  </div>
+</div>
+
+<div class="conf-lista" id="conf-lista">
+{% for it in itens %}{% set rh = it.tipo == 'rh' %}{% set conferido = it.estado == 'conferido' %}
+<article class="conf conf--{{ it.estado }}" id="{{ it.id }}" data-parte="{{ it.parte }}" data-estado="{{ it.estado }}" tabindex="-1" aria-labelledby="{{ it.id }}-t">
+  <header class="conf__topo">
+    <div class="conf__nome">
+      <p class="cabecalho__sobre">{{ it.grupo }} · {% if rh %}item {{ it.item }}{% else %}{{ it.indice + 1 }} de {{ it.rubrica.subitens|length }}{% endif %}</p>
+      <h2 class="conf__titulo" id="{{ it.id }}-t">{{ descricao_completa(it.sub) if it.sub else it.titulo }}</h2>
+      <p class="conf__pedido">
+        {%- if rh %}{{ it.rubrica.horas_mes }} h por mês · {{ REGIME[it.rubrica.regime] }}{% if it.rubrica.quantidade > 1 %} · {{ it.rubrica.quantidade }} profissionais{% endif %}
+          {%- if it.rubrica.titulo_em_uso %} · título similar em uso: <b>{{ it.rubrica.titulo_em_uso }}</b>{% endif %}
+        {%- else %}Pedido: <b>{{ it.pedido }}</b> · {{ it.sub.qtd }} por mês
+          {%- if it.sub.confirmacao %} · {% if it.sub.confirmacao == 'EAN nas 3 lojas' %}mesmo código de barras nas 3 lojas{% else %}confirmado por: {{ it.sub.confirmacao }}{% endif %}{% endif %}
+          {%- if it.sub.nivel %} · <b>produto trocado</b> (pedido original: {{ it.sub.descricao_original }}){% endif %}{% endif %}</p>
+    </div>
+    <div class="conf__acoes">
+      {{ situacao_selo(st(it.chave_situacao)) }}
+      <form method="post" action="/p/{{ pid }}/conferir" data-conferir>
+        <input type="hidden" name="chave" value="{{ it.chave }}"><input type="hidden" name="assinatura" value="{{ it.assinatura }}">
+        <input type="hidden" name="acao" value="{{ 'desmarcar' if conferido else 'marcar' }}">
+        <button class="btn {{ 'btn--ok' if conferido else 'btn--secundario' }}" aria-pressed="{{ 'true' if conferido else 'false' }}" title="{{ 'Clique para desfazer' if conferido else 'Atalho: C' }}">
+          {{ icone('certo') }}<span>{{ 'Conferido' if conferido else 'Marcar como conferido' }}</span></button>
+      </form>
+      <a class="btn btn--texto" href="/p/{{ pid }}{{ it.link_item }}">{{ icone('editar') }}Abrir o item</a>
+    </div>
+  </header>
+  {% if it.estado == 'mudou' %}<p class="conf__mudou">{{ icone('alerta') }}As pesquisas mudaram depois da conferência de {{ it.quando|data_br }}: confira de novo.</p>{% endif %}
+  <div class="conf__pesquisas">
+    {% for q in it.pesquisas %}
+    <figure class="conf__pesquisa{% if q.vazia %} is-vazia{% endif %}">
+      {%- set rotulo = ('Vaga ' if rh else 'Pesquisa ') ~ (q.k + 1) ~ ': ' ~ (q.plataforma or q.nome or 'sem empresa') %}
+      {% if q.arquivo %}{{ foto(pid, q.arquivo, rotulo, tipo='mini' if rh else 'foto', grupo=it.id, titulo=rotulo,
+                               sub=(q.titulo or '') ~ ' · ' ~ (q.valor|brl), url=q.url, classe='conf__foto' ~ (' conf__foto--pagina' if rh else '')) }}
+      {% else %}<div class="conf__foto is-sem-imagem">{{ icone('imagem') }}<span>{{ 'Sem pesquisa' if q.vazia else 'Sem comprovante' }}</span></div>{% endif %}
+      <figcaption class="conf__dados">
+        <p class="conf__quem"><span class="conf__n">{{ 'Vaga' if rh else 'Pesquisa' }} {{ q.k + 1 }}</span>
+          <span class="conf__empresa">{{ q.plataforma or q.nome or '—' }}</span>{% if q.cnpj or q.nome %} {{ cnpj_marca(q.cnpj, cache) }}{% endif %}</p>
+        {% if rh and q.plataforma and q.nome %}<p class="conf__sub">{{ q.nome }}</p>{% elif not rh and q.plataforma and q.nome and q.nome != q.plataforma %}<p class="conf__sub">{{ q.nome }}</p>{% endif %}
+        <p class="conf__anuncio">{{ texto_marcado(q.partes, 'título do anúncio não guardado' if not q.vazia else '') }}</p>
+        <p class="conf__preco">{{ q.valor|brl if q.valor else '—' }}{% if rh and q.faixa_max and q.faixa_max != q.faixa_min %} <small>faixa até {{ q.faixa_max|brl }}</small>{% endif %}
+          {%- if q.data %} <small>· {{ q.data|data_br(false) }}</small>{% endif %}</p>
+        {% if q.url or q.arquivo %}<p class="conf__links">
+          {% if q.url %}<a href="{{ q.url }}" target="_blank" rel="noopener noreferrer">{{ icone('externo') }}{{ 'Anúncio' if rh else 'Página na loja' }}</a>{% endif %}
+          {% if q.arquivo %}<a href="/p/{{ pid }}/arquivo?rel={{ q.arquivo|urlencode }}" target="_blank">{{ icone('pdf') }}Comprovante</a>{% endif %}</p>{% endif %}
+        {% if q.problema %}<p class="conf__problema">{{ icone('alerta') }}{{ q.problema }}</p>{% endif %}
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</article>
+{% endfor %}
+</div>
+<p class="texto-apoio conf-fim" id="conf-fim" hidden>Nenhum item com este filtro.</p>
+{% endif %}
+{% endblock %}

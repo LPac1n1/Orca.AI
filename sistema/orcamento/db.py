@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS empresa_cnpj (chave TEXT PRIMARY KEY, consultado_em T
 CREATE TABLE IF NOT EXISTS ia_log (id INTEGER PRIMARY KEY, quando TEXT NOT NULL, projeto_id INTEGER, tipo TEXT, modelo TEXT, pergunta TEXT, resposta TEXT);
 CREATE TABLE IF NOT EXISTS produto_banco (projeto_id INTEGER NOT NULL, item INTEGER NOT NULL, descricao TEXT NOT NULL, pesquisado_em TEXT NOT NULL,
     json TEXT, PRIMARY KEY (projeto_id, item, descricao));
+CREATE TABLE IF NOT EXISTS conferencia (projeto_id INTEGER NOT NULL, chave TEXT NOT NULL, assinatura TEXT NOT NULL, quando TEXT NOT NULL,
+    PRIMARY KEY (projeto_id, chave));
 CREATE TRIGGER IF NOT EXISTS evento_imutavel_u BEFORE UPDATE ON evento BEGIN SELECT RAISE(ABORT, 'log de eventos é imutável'); END;
 CREATE TRIGGER IF NOT EXISTS evento_imutavel_d BEFORE DELETE ON evento BEGIN SELECT RAISE(ABORT, 'log de eventos é imutável'); END;
 CREATE TRIGGER IF NOT EXISTS versao_imutavel_u BEFORE UPDATE ON versao BEGIN SELECT RAISE(ABORT, 'versões são imutáveis'); END;
@@ -163,7 +165,7 @@ def apagar_projeto(pid, autor='usuário'):
         c.execute('DROP TRIGGER IF EXISTS evento_imutavel_d')   # o log é imutável; só esta rotina apaga os eventos do projeto apagado
         c.execute('DELETE FROM evento WHERE projeto_id=?', (pid,))
         c.execute("CREATE TRIGGER IF NOT EXISTS evento_imutavel_d BEFORE DELETE ON evento BEGIN SELECT RAISE(ABORT, 'log de eventos é imutável'); END")
-        for tabela in ('versao', 'tarefa', 'ia_log', 'produto_banco'):
+        for tabela in ('versao', 'tarefa', 'ia_log', 'produto_banco', 'conferencia'):
             c.execute(f'DELETE FROM {tabela} WHERE projeto_id=?', (pid,))
         # a coleta diária de vagas é uma rotina do sistema (sem projeto), mas o registro dela lista os cargos dos projetos da época:
         # com o projeto apagado, os registros já concluídos saem também (as vagas guardadas no banco de vagas ficam)
@@ -177,6 +179,26 @@ def apagar_projeto(pid, autor='usuário'):
         shutil.rmtree(pasta, ignore_errors=True)
         sobraram = sum(len(fs) for _, _, fs in os.walk(pasta)) if os.path.isdir(pasta) else 0   # arquivo aberto em outro programa não sai
     return dict(nome=nome, versoes=n_v, arquivos=n_a, sobraram=sobraram)
+
+
+def conferidos(pid):
+    """{chave: dict(assinatura, quando)} dos itens que a pessoa marcou como conferidos na tela "Conferir as pesquisas". A marca é uma lista de
+    conferência de quem usa (não muda o orçamento, por isso não cria versão); cada marca fica no registro de eventos."""
+    with conectar() as c:
+        return {r['chave']: dict(assinatura=r['assinatura'], quando=r['quando'])
+                for r in c.execute('SELECT chave, assinatura, quando FROM conferencia WHERE projeto_id=?', (pid,))}
+
+
+def marcar_conferido(pid, chave, assinatura, titulo='', autor='usuário'):
+    with conectar() as c:
+        c.execute('INSERT OR REPLACE INTO conferencia (projeto_id, chave, assinatura, quando) VALUES (?,?,?,?)', (pid, chave, assinatura, agora()))
+        evento(c, pid, 'CONFERIDO', autor, item=titulo or chave)
+
+
+def desmarcar_conferido(pid, chave, titulo='', autor='usuário'):
+    with conectar() as c:
+        if c.execute('DELETE FROM conferencia WHERE projeto_id=? AND chave=?', (pid, chave)).rowcount:
+            evento(c, pid, 'CONFERENCIA_DESFEITA', autor, item=titulo or chave)
 
 
 def historico(pid):
