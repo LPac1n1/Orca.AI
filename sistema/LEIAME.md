@@ -2,6 +2,13 @@
 
 Monta e confere a **Grade Comparativa** e o **Plano de Aplicação** de projetos sociais para o órgão que vai analisá-los. Já vem com as regras estabelecidas pela Secretaria da Justiça e Cidadania de SP (SEJC) (o levantamento está em [../FASE0_SEJC.md](../FASE0_SEJC.md)); as de qualquer outro órgão são cadastradas pela tela "Órgãos". As decisões da OSC e os testes que justificam cada regra estão em [../FASE1B_RESULTADOS.md](../FASE1B_RESULTADOS.md).
 
+## Aviso de sistema atualizado com ele aberto (30/11/2026) — `tests/test_usabilidade.py`
+
+As telas se atualizam sozinhas, mas o código (as rotas novas) só passa a valer depois de reabrir o `iniciar.bat`. Com o sistema aberto durante a
+atualização, as fotos dos produtos não apareciam (a rota `/p/{pid}/imagem` ainda não existia). Agora todas as telas avisam: "O sistema foi atualizado
+enquanto estava aberto… feche a janela preta do sistema (iniciar.bat) e abra de novo" (`app.sistema_desatualizado`, que compara a data dos arquivos
+de código com a da abertura); o visor explica o mesmo quando a imagem não vem.
+
 ## Tabelas sem rolagem, conferência rápida e a foto de cada produto (30/11/2026) — `tests/test_conferencia.py`, detalhes em [INTERFACE.md §17](INTERFACE.md)
 
 | Pedido | O que mudou |
@@ -466,7 +473,7 @@ Os dados ficam em `sistema/dados/`, com cópia na nuvem pelo OneDrive. Base da R
 - Item sem nenhum produto igual em 3 lojas, nem parecido, nem da categoria da rubrica: fica com pendência para a sua decisão.
 
 ## Testes
-`python -m pytest -q tests`: 293 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
+`python -m pytest -q tests`: 294 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
 - o caso real do Parecer 8;
 - os casos-armadilha de identidade de produto;
 - o título exato das vagas;

@@ -160,7 +160,42 @@ def agrupar_alertas(alertas):
     return saida
 
 
-tpl.env.globals.update(ICONES=ICONES, tarefas_ativas=tarefas_ativas, periodo_texto=periodo_texto, ia_estado=ia_estado, agrupar_alertas=agrupar_alertas)
+def _arquivos_de_codigo():
+    base = os.path.dirname(os.path.abspath(__file__))
+    fs = [os.path.join(base, 'app.py')]
+    for raiz, _, nomes in os.walk(os.path.join(base, 'orcamento')):
+        fs += [os.path.join(raiz, n) for n in nomes if n.endswith('.py')]
+    return fs
+
+
+def _mais_novo(fs):
+    m = 0
+    for f in fs:
+        try:
+            m = max(m, os.path.getmtime(f))
+        except OSError:
+            pass
+    return m
+
+
+_CODIGO_CARREGADO = _mais_novo(_arquivos_de_codigo())
+_CONFERIDO_EM = [0.0, False]
+
+
+def sistema_desatualizado():
+    """O código do sistema mudou no disco depois que ele foi aberto (uma atualização com o iniciar.bat aberto)? As telas se atualizam
+    sozinhas, mas as rotas novas só passam a valer depois de reabrir: sem o aviso, a tela nova chama uma rota que ainda não existe (caso de
+    30/11/2026: as fotos não apareciam). Confere no máximo a cada 10 segundos."""
+    import time
+    agora = time.monotonic()
+    if agora - _CONFERIDO_EM[0] > 10:
+        _CONFERIDO_EM[0] = agora
+        _CONFERIDO_EM[1] = _mais_novo(_arquivos_de_codigo()) > _CODIGO_CARREGADO + 1
+    return _CONFERIDO_EM[1]
+
+
+tpl.env.globals.update(ICONES=ICONES, tarefas_ativas=tarefas_ativas, periodo_texto=periodo_texto, ia_estado=ia_estado, agrupar_alertas=agrupar_alertas,
+                       sistema_desatualizado=sistema_desatualizado, VERSAO_CODIGO=1)
 
 
 def cent(s):

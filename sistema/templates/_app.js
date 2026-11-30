@@ -617,6 +617,11 @@
       vImg.onerror = function () {
         if (vPag > 1) { vUltima = vPag - 1; vPag = vUltima; vCarregar(); return; }                  /* passou da última página: volta para ela */
         vAviso.textContent = 'Não deu para mostrar esta página aqui. Use "Abrir o PDF".';
+        fetch(vImg.src).then(function (r) { return r.text(); }).then(function (t) {                 /* a rota não existe: o sistema aberto é anterior à atualização */
+          if (t.indexOf('"detail"') >= 0) {
+            vAviso.textContent = 'As imagens ainda não funcionam porque o sistema foi atualizado com ele aberto. Feche a janela preta do sistema (iniciar.bat) e abra de novo.';
+          }
+        }).catch(function () { /* sem contato: fica a mensagem acima */ });
       };
       vImg.alt = 'Página ' + vPag + ' do comprovante: ' + (b.dataset.visorTitulo || '');
       vImg.src = b.dataset.visorImg + '&n=' + vPag;

@@ -76,3 +76,15 @@ def test_atalho_ctrl_s_abrir_um_item_por_vez_e_paleta(cliente):
     for fora in ('--cor-destaque', '--cor-lombada', 'Bahnschrift', 'carimbar', '--cor-grade'):                      # o visual enfeitado de 28/11 saiu
         assert fora not in css, fora
     assert css.count('content: "▸"') == 0 and '.detalhe > summary::after' in css                               # uma só seta, desenhada pelo CSS
+
+
+def test_aviso_de_sistema_atualizado_com_ele_aberto(cliente, monkeypatch):
+    """Caso de 30/11/2026: o sistema foi atualizado com o iniciar.bat aberto; as telas novas apareceram (elas se atualizam sozinhas), mas as
+    rotas novas não existiam — as fotos não apareciam. Agora todas as telas avisam para reabrir o sistema."""
+    import app
+    assert 'foi atualizado enquanto estava aberto' not in cliente.get('/').text
+    monkeypatch.setattr(app, '_CODIGO_CARREGADO', 0.0)                 # como se o código no disco fosse mais novo do que o carregado
+    monkeypatch.setattr(app, '_CONFERIDO_EM', [0.0, False])
+    pag = cliente.get('/').text
+    assert 'foi atualizado enquanto estava aberto' in pag and 'feche a janela preta do sistema (iniciar.bat) e abra de novo' in pag
+    assert "t.indexOf('\"detail\"')" in pag                              # o visor também explica, quando a rota das imagens não existe

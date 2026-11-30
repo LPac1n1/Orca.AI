@@ -44,6 +44,12 @@
 </header>
 
 <main class="conteudo" id="conteudo" tabindex="-1">
+  {#- VERSAO_CODIGO não existe num sistema aberto antes de 30/11/2026: as telas já são as novas, o código ainda é o velho -#}
+  {% if VERSAO_CODIGO is not defined or (sistema_desatualizado is defined and sistema_desatualizado()) %}
+  <div class="aviso aviso--alerta" role="status">{{ icone('alerta') }}
+    <div class="aviso__corpo"><b>O sistema foi atualizado enquanto estava aberto.</b> Para tudo funcionar (as fotos dos produtos, a conferência e o
+      que mais mudou), feche a janela preta do sistema (iniciar.bat) e abra de novo. Nada do que já foi salvo se perde.</div></div>
+  {% endif %}
   <div class="aviso aviso--alerta" id="sem-conexao" role="status" hidden>{{ icone('alerta') }}
     <div class="aviso__corpo"><b>Este computador está sem internet.</b> Você pode consultar e editar o orçamento, mas as pesquisas automáticas
       (vagas, preços, CNPJ) só funcionam com conexão.</div></div>
