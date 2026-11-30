@@ -1,6 +1,6 @@
-"""Design "livro-razão" e usabilidade (28/11/2026): menu lateral com as partes do projeto, carimbo da situação, régua do teto, página inicial
-com uma pasta por projeto, verificação agrupada por regra (o texto repetido aparece uma vez), item anterior/seguinte, Ctrl+S e o passo a
-passo da IA dentro do sistema."""
+"""Usabilidade (28 e 30/11/2026): menu no alto e abas do projeto, situação do projeto, régua do teto, página inicial com um cartão por
+projeto, verificação agrupada por regra (o texto repetido aparece uma vez), item anterior/seguinte, um item aberto por vez nas listas,
+Ctrl+S e o passo a passo da IA dentro do sistema."""
 import re
 from types import SimpleNamespace as A
 
@@ -27,12 +27,12 @@ def test_verificacao_agrupada_pela_regra_com_o_texto_repetido_uma_vez():
     assert curto[0]['comum'] == '' and [t for _, t in curto[0]['itens']] == ['falta o CNPJ', 'sem o CNPJ']
 
 
-def test_projeto_com_menu_lateral_carimbo_regua_e_baixar(cliente):
+def test_projeto_com_menu_no_alto_situacao_regua_e_baixar(cliente):
     pid = _novo(cliente)
     pag = cliente.get(f'/p/{pid}').text
-    assert 'class="lombada"' in pag and 'class="marca__simbolo"' in pag and 'rel="icon"' in pag                 # menu lateral e o símbolo (também na aba)
-    menu = pag[pag.index('<nav class="menu"'):pag.index('<div class="lombada__pe">')]
-    assert '<nav class="subnav"' in menu and 'Projeto aberto' in menu                                             # as partes do projeto ficam no menu lateral
+    assert 'class="topo"' in pag and 'class="marca__simbolo"' in pag and 'rel="icon"' in pag and 'lombada' not in pag   # menu no alto e o símbolo (também na aba)
+    menu = pag[pag.index('<nav class="menu"'):pag.index('</nav>', pag.index('<nav class="menu"'))]
+    assert '<nav class="subnav"' not in menu and pag.index('class="regua"') < pag.index('<nav class="subnav"')    # as abas do projeto ficam embaixo da régua
     assert 'carimbo--neutro' in pag and 'Em montagem' in pag                                                      # plano vazio
     assert 'class="regua"' in pag and 'O total do plano é 0,0% do teto' in pag
     assert 'Outros formatos' in pag and f'href="/p/{pid}/planilhas-pdf"' in pag and f'href="/p/{pid}/exportar"' in pag
@@ -51,8 +51,6 @@ def test_telas_do_item_com_o_anterior_e_o_seguinte(cliente):
     pag = cliente.get(f'/p/{pid}/rh/2').text
     viz = re.search(r'<nav class="vizinhos".*?</nav>', pag, re.S).group(0)
     assert f'href="/p/{pid}/rh/1" rel="prev"' in viz and f'href="/p/{pid}/mat/3" rel="next"' in viz and 'Item 2 de 3 do plano' in viz
-    menu = re.search(r'<nav class="subnav".*?</nav>', pag, re.S).group(0)                                       # no cargo, "Mão de obra" fica marcada
-    assert re.search(r'aria-current="true">.{0,600}Mão de obra', menu, re.S) and f'href="/p/{pid}#materiais"' in menu
     pag = cliente.get(f'/p/{pid}/rh/1').text
     assert 'rel="prev"' not in pag and 'rel="next"' in pag
     assert '<nav class="vizinhos"' not in cliente.get(f'/p/{pid}/cnpjs').text
@@ -67,12 +65,14 @@ def test_pagina_inicial_com_uma_pasta_por_projeto(cliente):
     assert 'GEMINI_PASSO_A_PASSO' not in pag and ('href="/ia">Como ligar a IA' in pag or 'href="/ia">Ver o uso de hoje' in pag)   # o passo a passo fica na tela da IA
 
 
-def test_atalho_ctrl_s_e_tokens_novos(cliente):
+def test_atalho_ctrl_s_abrir_um_item_por_vez_e_paleta(cliente):
     pid = _novo(cliente)
     cliente.post(f'/p/{pid}/rubrica', data={'tipo': 'rh', 'nome': 'Educador social', 'horas_mes': '120', 'meses': '12'})
     pag = cliente.get(f'/p/{pid}/rh/1').text
     assert "'Ctrl+S'" in pag and "(e.key || '').toLowerCase() !== 's'" in pag and 'class="barra-salvar"' in pag
+    assert "o.closest('.itens') === lista" in pag and "classList.add('is-alterado')" in pag                    # um item aberto por vez; item mexido fica marcado
     css = pag[pag.index('<style>'):pag.index('</style>')]
-    for token in ('--cor-destaque', '--cor-lombada', '--cor-linha-forte', '--fonte-titulo'):
-        assert css.count(token + ':') == (1 if token == '--fonte-titulo' else 2), token                    # cores: um valor em cada tema
-    assert 'Bahnschrift' in css and '.carimbo' in css and '.marca-texto' in css
+    assert css.count('--cor-primaria: #3d46b0') == 1 and css.count('--cor-primaria:') == 2                       # índigo, com um valor em cada tema
+    for fora in ('--cor-destaque', '--cor-lombada', 'Bahnschrift', 'carimbar', '--cor-grade'):                      # o visual enfeitado de 28/11 saiu
+        assert fora not in css, fora
+    assert css.count('content: "▸"') == 0 and '.detalhe > summary::after' in css                               # uma só seta, desenhada pelo CSS

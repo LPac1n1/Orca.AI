@@ -1,7 +1,6 @@
-{#- Topo das telas do projeto (pedido da OSC, 05/10/2026): nome, proponente, o carimbo da situação, a régua do teto com os números do
-    orçamento e o que dá para baixar. A navegação entre as partes do projeto fica no menu lateral (projeto_nav, posta pelo base.html em toda
-    tela de um projeto): na tela do projeto as partes são seções da própria página (âncoras, com data-secoes); nas outras telas (CNPJs,
-    Histórico, Metas, cargo, rubrica) os mesmos botões levam de volta à parte certa do projeto.
+{#- Topo das telas do projeto (pedido da OSC, 05/10/2026): nome, proponente, a situação, a régua do teto com os números do orçamento, o que
+    dá para baixar e as abas com as partes do projeto (presas embaixo do menu ao rolar). Na tela do projeto as partes são seções da própria
+    página (âncoras, com data-secoes); nas outras telas (CNPJs, Histórico, Metas) as mesmas abas levam de volta à parte certa do projeto.
     Importar com contexto: {% from "_projeto_topo.html" import projeto_topo with context %} · atual = '' (tela do projeto) | 'cnpjs' | 'historico' | 'metas' -#}
 {%- from "_ui.html" import icone, carimbo_do_projeto, regua_do_teto -%}
 {%- macro projeto_topo(atual='') -%}
@@ -31,23 +30,23 @@
 </header>
 
 {{ regua_do_teto(p, res) }}
+{{ projeto_nav(atual) }}
 {%- endmacro -%}
 
-{#- projeto_nav(atual): as partes do projeto, no menu lateral (desde 28/11/2026; antes era uma barra de abas no topo, que não cabia numa linha).
-    atual = '' (tela do projeto: âncoras das seções) | 'cnpjs' | 'historico' | 'metas' | 'rh' | 'mat' | outra tela do projeto. -#}
+{#- projeto_nav(atual): as abas com as partes do projeto (só texto, para caberem numa linha; se não couberem, rolam para o lado).
+    atual = '' (tela do projeto: âncoras das seções) | 'cnpjs' | 'historico' | 'metas' | outra tela do projeto. -#}
 {%- macro projeto_nav(atual='') -%}
 {%- set cargos = p.rubricas|selectattr('tipo', 'equalto', 'rh')|list -%}
 {%- set materiais = p.rubricas|selectattr('tipo', 'equalto', 'material')|list -%}
 {%- set base = '' if not atual else '/p/%d' % pid -%}
 <nav class="subnav" aria-label="Partes do projeto" {% if not atual %}data-secoes{% endif %}>
-  <p class="subnav__titulo"><span class="subnav__rotulo">Projeto aberto</span><span class="subnav__nome" title="{{ p.nome }}">{{ p.nome }}</span></p>
-  <a href="{{ base }}#visao">{{ icone('casa') }}Visão geral</a>
-  <a href="{{ base }}#mao-de-obra" {% if atual == 'rh' %}aria-current="true"{% endif %}>{{ icone('pessoas') }}Mão de obra <span class="contador">{{ cargos|length }}</span></a>
-  <a href="{{ base }}#materiais" {% if atual == 'mat' %}aria-current="true"{% endif %}>{{ icone('caixa') }}Materiais e serviços <span class="contador">{{ materiais|length }}</span></a>
-  <a href="{{ base }}#verificacao">{{ icone('escudo') }}Verificação {% if res.erros %}<span class="contador contador--erro">{{ res.erros }}<span class="so-leitor"> pendências</span></span>{% elif res.atencao %}<span class="contador contador--alerta">{{ res.atencao }}<span class="so-leitor"> para revisar</span></span>{% endif %}</a>
-  <a href="/p/{{ pid }}/cnpjs" {% if atual == 'cnpjs' %}aria-current="true"{% endif %}>{{ icone('banco') }}CNPJs e comprovantes</a>
-  <a href="/p/{{ pid }}/metas" {% if atual == 'metas' %}aria-current="true"{% endif %}>{{ icone('alvo') }}Metas e indicadores <span class="contador">{{ (p.metas or [])|length }}</span></a>
-  <a href="{{ base }}#configuracao">{{ icone('ajustes') }}Configuração</a>
-  <a href="/p/{{ pid }}/historico" {% if atual == 'historico' %}aria-current="true"{% endif %}>{{ icone('historico') }}Histórico</a>
+  <a href="{{ base }}#visao">Visão geral</a>
+  <a href="{{ base }}#mao-de-obra">Mão de obra <span class="contador">{{ cargos|length }}</span></a>
+  <a href="{{ base }}#materiais">Materiais e serviços <span class="contador">{{ materiais|length }}</span></a>
+  <a href="{{ base }}#verificacao">Verificação {% if res.erros %}<span class="contador contador--erro">{{ res.erros }}<span class="so-leitor"> pendências</span></span>{% elif res.atencao %}<span class="contador contador--alerta">{{ res.atencao }}<span class="so-leitor"> para revisar</span></span>{% endif %}</a>
+  <a href="/p/{{ pid }}/cnpjs" {% if atual == 'cnpjs' %}aria-current="true"{% endif %}>CNPJs e comprovantes</a>
+  <a href="/p/{{ pid }}/metas" {% if atual == 'metas' %}aria-current="true"{% endif %}>Metas e indicadores <span class="contador">{{ (p.metas or [])|length }}</span></a>
+  <a href="{{ base }}#configuracao">Configuração</a>
+  <a href="/p/{{ pid }}/historico" {% if atual == 'historico' %}aria-current="true"{% endif %}>Histórico</a>
 </nav>
 {%- endmacro -%}

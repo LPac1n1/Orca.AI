@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="same-origin"><!-- os sites de vagas e lojas não ficam sabendo de onde veio o clique -->
 <title>{% block titulo %}Projetos{% endblock %} · Orça.AI</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23f5dc58' stroke='%23132f29' stroke-width='1.6' stroke-linejoin='round' d='M9 3H27A2 2 0 0 1 29 5V30L26.25 32.5L23.5 30L20.75 32.5L18 30L15.25 32.5L12.5 30L9.75 32.5L7 30V5A2 2 0 0 1 9 3Z'/%3E%3Crect x='11' y='9' width='14' height='3.2' rx='1.6' fill='%23132f29'/%3E%3Crect x='11' y='15' width='9' height='3.2' rx='1.6' fill='%231b674d'/%3E%3Crect x='11' y='21' width='12' height='3.2' rx='1.6' fill='%23132f29'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%233d46b0' d='M9 3H27A2 2 0 0 1 29 5V30L26.25 32.5L23.5 30L20.75 32.5L18 30L15.25 32.5L12.5 30L9.75 32.5L7 30V5A2 2 0 0 1 9 3Z'/%3E%3Crect x='11' y='9' width='14' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3Crect x='11' y='15' width='9' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3Crect x='11' y='21' width='12' height='3.2' rx='1.6' fill='%23ffffff'/%3E%3C/svg%3E">
 <script>/* tema antes de desenhar a página (sem piscar): a escolha guardada ou, se não houver, a preferência do computador */
 (function () { var t = 'auto'; try { t = localStorage.getItem('osc-tema') || 'auto'; } catch (e) {}
   var escuro = t === 'escuro' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -17,41 +17,32 @@
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 {% set caminho = request.url.path if request else '' -%}
 {% set n_tarefas = tarefas_ativas() -%}
-<div class="app">
-<header class="lombada">
-  <a class="marca" href="/" aria-label="Orça.AI, página inicial">
-    <svg class="marca__simbolo" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-      <path class="marca__papel" d="M9 3H27A2 2 0 0 1 29 5V30L26.25 32.5L23.5 30L20.75 32.5L18 30L15.25 32.5L12.5 30L9.75 32.5L7 30V5A2 2 0 0 1 9 3Z"/>
-      <rect class="marca__tinta" x="11" y="9" width="14" height="3.2" rx="1.6"/>
-      <rect class="marca__escolhido" x="11" y="15" width="9" height="3.2" rx="1.6"/>
-      <rect class="marca__tinta" x="11" y="21" width="12" height="3.2" rx="1.6"/>
-    </svg>
-    <span class="marca__nome">Orça<span>.AI</span><small class="marca__lema">orçamento com comprovante</small></span></a>
-  <nav class="menu" aria-label="Menu principal">
-    <a href="/" {% if caminho == '/' or caminho.startswith('/p/') %}aria-current="page"{% endif %}>{{ icone('pasta') }}Projetos</a>
-    {%- if p is defined and p and pid is defined and res is defined and caminho.startswith('/p/%d' % pid) %}
-    {%- set resto = caminho[('/p/%d' % pid)|length:] %}
-    {%- set atual = '' if resto in ('', '/') else (resto[1:].split('/')[0] if resto[1:].split('/')[0] in ('cnpjs', 'historico', 'metas', 'rh', 'mat') else 'outra') %}
-    {%- from "_projeto_topo.html" import projeto_nav with context %}
-    {{ projeto_nav(atual) }}
-    {%- endif %}
-    <a href="/tarefas" {% if caminho.startswith('/tarefa') %}aria-current="page"{% endif %}>{{ icone('relogio') }}Tarefas
-      {%- if n_tarefas %} <span class="contador contador--info" title="{{ n_tarefas }} em andamento">{{ n_tarefas }}<span class="so-leitor"> em andamento</span></span>{% endif %}</a>
-    <a href="/orgaos" {% if caminho.startswith('/orgaos') %}aria-current="page"{% endif %}>{{ icone('escudo') }}Órgãos</a>
-    <a href="/base-receita" {% if caminho.startswith('/base-receita') %}aria-current="page"{% endif %}>{{ icone('banco') }}Base da Receita</a>
-    {% set ia = ia_estado() -%}
-    <a href="/ia" {% if caminho == '/ia' %}aria-current="page"{% endif %} title="Inteligência artificial: {{ ia.rotulo }}. Clique para ver os detalhes.">{{ icone('alvo') }}IA
-      <span class="contador {{ 'contador--ok' if ia.situacao in ('pronta', 'parcial') else 'contador--alerta' }}">{{ 'ligada' if ia.situacao == 'pronta' else ('parte da cota' if ia.situacao == 'parcial' else ('sem cota hoje' if ia.situacao == 'esgotada' else 'sem chave')) }}</span></a>
-    <a href="/ajuda" {% if caminho.startswith('/ajuda') or caminho.startswith('/guia') %}aria-current="page"{% endif %}>{{ icone('ajuda') }}Ajuda</a>
-  </nav>
-  <div class="lombada__pe">
-    <button type="button" class="menu__tema" id="alternar-tema" aria-pressed="false" title="Muda as cores da tela. A escolha fica guardada neste computador.">
-      <span data-tema-icone="escuro">{{ icone('lua') }}</span><span data-tema-icone="claro" hidden>{{ icone('sol') }}</span><span class="menu__tema-texto" id="alternar-tema-texto">Modo escuro</span></button>
-    <p class="lombada__nota">Os dados ficam só neste computador. As regras vêm do órgão de cada projeto.</p>
+<header class="topo">
+  <div class="topo__dentro">
+    <a class="marca" href="/" aria-label="Orça.AI, página inicial">
+      <svg class="marca__simbolo" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+        <path class="marca__papel" d="M9 3H27A2 2 0 0 1 29 5V30L26.25 32.5L23.5 30L20.75 32.5L18 30L15.25 32.5L12.5 30L9.75 32.5L7 30V5A2 2 0 0 1 9 3Z"/>
+        <rect class="marca__tinta" x="11" y="9" width="14" height="3.2" rx="1.6"/>
+        <rect class="marca__tinta" x="11" y="15" width="9" height="3.2" rx="1.6"/>
+        <rect class="marca__tinta" x="11" y="21" width="12" height="3.2" rx="1.6"/>
+      </svg>
+      <span class="marca__nome">Orça<span>.AI</span></span></a>
+    <nav class="menu" aria-label="Menu principal">
+      <a href="/" {% if caminho == '/' or caminho.startswith('/p/') %}aria-current="page"{% endif %}>{{ icone('pasta') }}Projetos</a>
+      <a href="/tarefas" {% if caminho.startswith('/tarefa') %}aria-current="page"{% endif %}>{{ icone('relogio') }}Tarefas
+        {%- if n_tarefas %} <span class="contador contador--info" title="{{ n_tarefas }} em andamento">{{ n_tarefas }}<span class="so-leitor"> em andamento</span></span>{% endif %}</a>
+      <a href="/orgaos" {% if caminho.startswith('/orgaos') %}aria-current="page"{% endif %}>{{ icone('escudo') }}Órgãos</a>
+      <a href="/base-receita" {% if caminho.startswith('/base-receita') %}aria-current="page"{% endif %}>{{ icone('banco') }}Base da Receita</a>
+      {% set ia = ia_estado() -%}
+      <a href="/ia" {% if caminho == '/ia' %}aria-current="page"{% endif %} title="Inteligência artificial: {{ ia.rotulo }}. Clique para ver os detalhes.">{{ icone('alvo') }}IA
+        <span class="contador {{ 'contador--ok' if ia.situacao in ('pronta', 'parcial') else 'contador--alerta' }}">{{ 'ligada' if ia.situacao == 'pronta' else ('parte da cota' if ia.situacao == 'parcial' else ('sem cota hoje' if ia.situacao == 'esgotada' else 'sem chave')) }}</span></a>
+      <a href="/ajuda" {% if caminho.startswith('/ajuda') or caminho.startswith('/guia') %}aria-current="page"{% endif %}>{{ icone('ajuda') }}Ajuda</a>
+      <button type="button" class="menu__tema" id="alternar-tema" aria-pressed="false" title="Muda as cores da tela. A escolha fica guardada neste computador.">
+        <span data-tema-icone="escuro">{{ icone('lua') }}</span><span data-tema-icone="claro" hidden>{{ icone('sol') }}</span><span class="menu__tema-texto" id="alternar-tema-texto">Modo escuro</span></button>
+    </nav>
   </div>
 </header>
 
-<div class="palco">
 <main class="conteudo" id="conteudo" tabindex="-1">
   <div class="aviso aviso--alerta" id="sem-conexao" role="status" hidden>{{ icone('alerta') }}
     <div class="aviso__corpo"><b>Este computador está sem internet.</b> Você pode consultar e editar o orçamento, mas as pesquisas automáticas
@@ -75,8 +66,6 @@
     <span><a href="/ajuda">Como usar</a> · <a href="/guia-de-interface">Guia de interface</a></span>
   </div>
 </footer>
-</div>
-</div>
 
 <dialog class="modal" id="modal-confirmar" aria-labelledby="modal-titulo" aria-describedby="modal-texto">
   <div class="modal__corpo">

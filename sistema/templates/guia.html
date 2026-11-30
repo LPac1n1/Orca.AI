@@ -10,15 +10,13 @@
 </header>
 
 <section class="cartao" aria-labelledby="g-ideia">
-  <h2 id="g-ideia" class="cartao__titulo">{{ icone('planilha') }}A ideia: um livro-razão sobre a mesa</h2>
+  <h2 id="g-ideia" class="cartao__titulo">{{ icone('planilha') }}Princípios</h2>
   <ul class="lista-simples">
-    <li><b>Papel quadriculado</b> no fundo, como o caderno de contas de quem monta um orçamento; as folhas brancas por cima são os cartões e as tabelas.</li>
-    <li><b>Lombada</b> verde-escura à esquerda, com um pesponto, como a de um livro-caixa: é o menu. Dentro de um projeto, as partes dele aparecem logo abaixo de "Projetos".</li>
-    <li><b>Carimbo</b> para a situação geral do projeto (pendente, fora do teto, revisar, conferido), batido levemente torto.</li>
-    <li><b><span class="marca-texto">Marca-texto</span></b> amarelo no valor que vai para o plano, no passo da vez e no item aberto do menu.</li>
-    <li><b>Régua do teto</b>: quanto do teto o plano já usa; o traço escuro é o teto. Os totais das tabelas levam o <b>traço duplo</b> da contabilidade.</li>
-    <li>Fontes do próprio Windows, sem internet: <b>Bahnschrift</b> (títulos, números, carimbos) e <b>Segoe UI</b> (texto). O símbolo é um recibo com as 3
-      cotações; a do meio, a escolhida, em verde.</li>
+    <li><b>Simples.</b> Fundo liso, uma cor de marca (índigo) e as cores de estado (verde, âmbar, vermelho). Nada de enfeite: cor só quando quer dizer alguma coisa.</li>
+    <li><b>Menu no alto</b> em todas as telas; dentro de um projeto, abas com as partes dele, presas no alto ao rolar.</li>
+    <li><b>Um só jeito de abrir e fechar.</b> Seta à direita nos blocos, seta à esquerda nas linhas de uma lista; a linha inteira é clicável.</li>
+    <li><b>O que importa à vista:</b> a situação do projeto, a régua do teto e o valor que vai para o plano em destaque.</li>
+    <li>Fontes do próprio Windows (Segoe UI), sem internet. O símbolo é um recibo com as 3 cotações.</li>
   </ul>
 </section>
 
@@ -28,9 +26,8 @@
     <table class="tabela tabela--cartoes">
       <thead><tr><th scope="col">Amostra</th><th scope="col">Variável</th><th scope="col">Uso</th></tr></thead>
       <tbody>
-        {% for var, uso in [('--cor-primaria', 'Verde-livro: botão principal, links, foco'), ('--cor-primaria-forte', 'Botão principal sob o cursor'), ('--cor-primaria-suave', 'Fundo de destaque'),
-                            ('--cor-destaque', 'Marca-texto: valor no plano, passo da vez, item aberto do menu'), ('--cor-destaque-suave', 'Halo do foco e do passo da vez'),
-                            ('--cor-lombada', 'Lombada (menu lateral)'), ('--cor-lombada-ativo', 'Item aberto do menu'), ('--cor-linha-forte', 'Traço do cabeçalho das tabelas e traço duplo dos totais'),
+        {% for var, uso in [('--cor-primaria', 'Índigo: botão principal, links, foco, aba aberta'), ('--cor-primaria-forte', 'Botão principal sob o cursor'),
+                            ('--cor-primaria-suave', 'Item do menu aberto, linha aberta, valor no plano'), ('--cor-linha-forte', 'Traço do teto na régua'),
                             ('--cor-texto', 'Texto principal'), ('--cor-texto-suave', 'Texto de apoio'), ('--cor-fundo', 'Fundo da página'), ('--cor-superficie-2', 'Cabeçalho de tabela'),
                             ('--cor-borda', 'Linhas e bordas de cartão'), ('--cor-borda-campo', 'Borda de campo'),
                             ('--cor-ok', 'Sucesso: texto'), ('--cor-ok-fundo', 'Sucesso: fundo'), ('--cor-alerta', 'Atenção: texto'), ('--cor-alerta-fundo', 'Atenção: fundo'),
@@ -45,9 +42,8 @@
 <section class="secao" aria-labelledby="g-tipo">
   <div class="secao__titulo"><h2 id="g-tipo">Tipografia</h2></div>
   <div class="cartao pilha">
-    <p class="cabecalho__sobre">Sobretítulo (12 px, Bahnschrift, maiúsculas espaçadas)</p>
-    <p style="font-family: var(--fonte-titulo); font-size: var(--texto-2xl); font-weight: var(--peso-medio); line-height: var(--linha-titulo); margin: 0">Título de página (30 px, Bahnschrift)</p>
-    <div class="secao__titulo"><h2>Título de seção (21 px, com o traço de marca-texto)</h2></div>
+    <p style="font-family: var(--fonte-titulo); font-size: var(--texto-2xl); font-weight: var(--peso-forte); line-height: var(--linha-titulo); margin: 0">Título de página (28 px)</p>
+    <h2>Título de seção (20 px)</h2>
     <h3>Subtítulo (17 px)</h3>
     <p>Texto de corpo (15 px, altura de linha 1,5). Os números em tabelas e valores usam algarismos de largura fixa: <span class="num">R$ 1.234,56</span>.</p>
     <p class="texto-apoio">Texto de apoio (13 px), para dicas e explicações secundárias.</p>
@@ -113,22 +109,22 @@
 </section>
 
 <section class="secao" aria-labelledby="g-projeto">
-  <div class="secao__titulo"><h2 id="g-projeto">Carimbo, régua do teto e marca-texto</h2></div>
+  <div class="secao__titulo"><h2 id="g-projeto">Situação, régua do teto e valor no plano</h2></div>
   <div class="cartao pilha">
     {% set exemplo_p = {'rubricas': [1], 'teto': 15000000} %}
-    <div class="linha" style="gap: var(--esp-8)">
+    <div class="linha">
       {{ carimbo_do_projeto(exemplo_p, {'erros': 3, 'atencao': 1, 'saldo': 0, 'total': 15000000}) }}
       {{ carimbo_do_projeto(exemplo_p, {'erros': 0, 'atencao': 0, 'saldo': 250000, 'total': 14750000}) }}
       {{ carimbo_do_projeto(exemplo_p, {'erros': 0, 'atencao': 2, 'saldo': 0, 'total': 15000000}) }}
       {{ carimbo_do_projeto(exemplo_p, {'erros': 0, 'atencao': 0, 'saldo': 0, 'total': 15000000}) }}
       {{ carimbo_do_projeto({'rubricas': []}, {'erros': 0, 'atencao': 0, 'saldo': 0, 'total': 0}) }}
     </div>
-    <p class="texto-apoio">O carimbo resume o projeto, nesta ordem: pendências, fora do teto, pontos para revisar, conferido. Na página inicial, cada pasta
-      leva a versão pequena.</p>
+    <p class="texto-apoio">A situação resume o projeto, nesta ordem: pendências, fora do teto, pontos para revisar, conferido. Na página inicial, cada
+      projeto leva a versão pequena.</p>
     {{ regua_do_teto(exemplo_p, {'erros': 0, 'atencao': 2, 'saldo': 4210000, 'total': 10790000, 'teto': 15000000}) }}
     {{ regua_do_teto(exemplo_p, {'erros': 1, 'atencao': 0, 'saldo': -1200000, 'total': 16200000, 'teto': 15000000}) }}
     <p>Valor que vai para o plano: <b class="marca-texto">R$ 7,66</b>. A régua mostra o quanto do teto o plano usa; acima do teto, o excesso aparece
-      hachurado em vermelho depois do traço do teto.</p>
+      em vermelho depois do traço do teto.</p>
   </div>
 </section>
 
@@ -149,7 +145,9 @@
       <p class="texto-apoio" style="margin-top: var(--esp-2)">Barra de progresso (62%). Enquanto os dados carregam: <span class="esqueleto" style="display: inline-block; width: 180px"></span></p></div>
     <div class="vazio">{{ icone('pasta') }}<p class="vazio__titulo">Estado vazio</p><p>Explica o que vai aparecer aqui e qual é o primeiro passo.</p>
       <button type="button" class="btn btn--secundario">Primeiro passo</button></div>
-    <details class="detalhe"><summary>Bloco que abre e fecha</summary><div class="detalhe__corpo">Conteúdo secundário, que não precisa ficar sempre à vista.</div></details>
+    <details class="detalhe"><summary>Bloco que abre e fecha</summary><div class="detalhe__corpo">Conteúdo secundário, que não precisa ficar sempre à vista.
+      A seta fica à direita e a linha inteira é clicável.</div></details>
+    <details class="detalhe detalhe--leve"><summary>Ligação que abre um detalhe</summary><div class="detalhe__corpo">Para explicações e opções curtas, dentro de um cartão.</div></details>
   </div>
 </section>
 

@@ -326,8 +326,9 @@
       history.pushState(null, '', '#' + id);
       mostrar(id, !a.closest('[data-secoes]'));
       if (a.closest('[data-secoes]')) {                                       /* a parte nova começa à vista: se a página estava rolada para baixo, volta ao início dela */
-        var sec = document.getElementById(id);
-        if (sec && sec.getBoundingClientRect().top < 0) { sec.scrollIntoView({ block: 'start' }); }
+        var sec = document.getElementById(id), fim = subnav.getBoundingClientRect().bottom;   /* as abas ficam presas no alto: o início da parte vem logo abaixo delas */
+        if (sec && sec.getBoundingClientRect().top < fim) { window.scrollBy(0, sec.getBoundingClientRect().top - fim - 8); }
+        a.scrollIntoView({ block: 'nearest', inline: 'nearest' });           /* aba que estava escondida para o lado aparece inteira */
       }
     });
     window.addEventListener('popstate', function () { mostrar(location.hash.slice(1), true); });
@@ -499,6 +500,24 @@
       if (antes && antes.n === recolhiveis.length) { recolhiveis.forEach(function (d) { if (antes.ids.indexOf(d.id) >= 0) { d.open = true; } }); }
     } catch (e) { /* idem */ }
     recolhiveis.forEach(function (d) { d.addEventListener('toggle', lembrar); });
+    /* numa lista de itens, abrir um item fecha os outros (um de cada vez: a tela não vira um rolo de itens abertos) e a página leva até ele.
+       "Abrir todos" continua abrindo todos, para quem quer comparar. O que foi digitado num item fechado continua no formulário e é salvo. */
+    document.addEventListener('click', function (e) {
+      var s = e.target.closest ? e.target.closest('details[data-recolhivel] > summary') : null;
+      if (!s || e.target.closest('a, button, input, select, textarea, label')) { return; }
+      var d = s.parentElement, lista = d.closest('.itens');
+      if (d.open || !lista) { return; }                                       /* vai abrir agora */
+      $$('details[data-recolhivel][open]', lista).forEach(function (o) { if (o !== d && o.closest('.itens') === lista) { o.open = false; } });
+      requestAnimationFrame(function () {                                     /* fechar os de cima sobe o item: traz o começo dele de volta à vista */
+        var alto = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        if (d.getBoundingClientRect().top < alto) { d.scrollIntoView({ block: 'start' }); }
+      });
+    });
+    /* item mexido e ainda não salvo: a linha recolhida fica marcada com um ponto */
+    document.addEventListener('input', function (e) {
+      var d = e.target.closest ? e.target.closest('details[data-recolhivel]') : null;
+      if (d && e.target.form && e.target.form.hasAttribute('data-avisar-saida')) { d.classList.add('is-alterado'); }
+    });
     $$('[data-recolher]').forEach(function (b) {
       b.addEventListener('click', function () {
         var lista = document.getElementById(b.getAttribute('aria-controls')) || document;

@@ -77,35 +77,32 @@ Arquivo único: `templates/_estilo.css` (tokens + componentes). Macros dos compo
 
 ### 3.1 Tokens
 
-Valores desde o design "livro-razão" (28/11/2026, §15). Contraste medido; mínimo AA = 4,5:1 para texto e 3:1 para bordas de componentes.
+Valores desde o visual simples de 30/11/2026 (§16). Contraste medido; mínimo AA = 4,5:1 para texto e 3:1 para bordas de componentes.
 
 | Variável | Valor (claro / escuro) | Uso | Contraste (claro / escuro) |
 |---|---|---|---|
-| `--cor-fundo` | `#eceee8` / `#0d1411` | papel da mesa, com o quadriculado `--cor-grade` por cima | — |
-| `--cor-superficie` / `--cor-superficie-2` | `#fff` / `#f2f4ef` · `#151f1b` / `#1d2924` | folha (cartões, tabelas, campos) / cabeçalho de tabela | — |
-| `--cor-texto` | `#17211c` / `#e4ece7` | tinta | 16,5:1 / 14,0:1 sobre a folha |
-| `--cor-texto-suave` | `#4b5852` / `#a5b4ac` | texto de apoio | 7,5:1 / 7,8:1 sobre a folha; 6,4:1 / 8,6:1 sobre o papel |
-| `--cor-primaria` | `#1b674d` / `#86d0ae` | verde-livro: botão principal, links, foco | sobre a folha 6,8:1 / 9,4:1; texto do botão 6,8:1 / 9,7:1 |
-| `--cor-destaque` (+ `--cor-sobre-destaque`) | `#f5dc58` / `#e8cb47` | marca-texto: valor no plano, passo da vez, item aberto do menu, contador de tarefas | tinta sobre ele 12,0:1 / 11,6:1 |
-| `--cor-lombada` (+ `-2`, `-ativo`, `-texto`, `-suave`, `-borda`) | `#132f29` / `#09100d` | menu lateral | texto 11,9:1 / 15,2:1; apoio 6,8:1 / 7,6:1; marca-texto 10,4:1 / 12,0:1 |
-| `--cor-linha-forte` | `#17211c` / `#a5b4ac` | traço do cabeçalho das tabelas, traço duplo dos totais, traço do teto na régua | — |
-| `--cor-borda` / `--cor-borda-campo` | `#d3d9d1` / `#75817a` · `#2f3f38` / `#84958c` | linhas / borda de campo | campo 4,1:1 / 5,4:1 |
-| `--cor-ok` / `--cor-alerta` / `--cor-erro` / `--cor-info` (sobre os seus fundos) | `#1d6a3b` / `#774600` / `#a2291a` / `#29518a` (claro) | estados | 5,7 / 7,0 / 6,2 / 6,7:1 (claro); 8,5 / 8,6 / 8,0 / 7,5:1 (escuro) |
-| `--cor-erro-solida` / `--cor-ok-solida` | `#b3301f` / `#227446` · `#c23a28` / `#227446` | botão de confirmação perigosa, aviso rápido, régua fechada no teto | branco sobre elas 6,3 / 5,8:1 (claro); 4,9 / 5,3:1 (escuro) |
-| `--cor-inverso-fundo` | `#17211c` / `#2e3d37` | aviso rápido, balão de ajuda | texto 16,5:1 / 10,5:1 |
+| `--cor-fundo` / `--cor-superficie` / `--cor-superficie-2` | `#f5f6f9` / `#fff` / `#f1f3f8` · `#12141c` / `#1a1d28` / `#222634` | página / cartões, tabelas, campos / cabeçalho de tabela | — |
+| `--cor-texto` | `#1d2233` / `#e6e8f0` | texto | 15,8:1 / 13,7:1 sobre a superfície |
+| `--cor-texto-suave` | `#575e72` / `#a9aec0` | texto de apoio | 6,5:1 / 7,6:1; sobre o fundo 6,0:1 / 8,3:1 |
+| `--cor-primaria` | `#3d46b0` / `#a9b0f7` | índigo: botão principal, links, foco, aba aberta | sobre a superfície 7,8:1 / 8,2:1; texto do botão 7,8:1 / 8,2:1 |
+| `--cor-primaria-suave` (+ `--cor-primaria-forte`) | `#eceefb` / `#262c55` | item do menu aberto, linha aberta de uma lista, valor no plano | índigo forte sobre ela 9,0:1 / 8,5:1 |
+| `--cor-linha-forte` | `#5a6175` / `#9aa0b4` | traço do teto na régua | 5,6:1 / 5,8:1 |
+| `--cor-borda` / `--cor-borda-campo` | `#dfe3ec` / `#7c8396` · `#323748` / `#8a91a6` | linhas / borda de campo | campo 3,8:1 / 5,3:1 |
+| `--cor-ok` / `--cor-alerta` / `--cor-erro` / `--cor-info` (sobre os seus fundos) | `#1e6e43` / `#835000` / `#b0261c` / `#3d46b0` (claro) | estados | 5,5 / 6,1 / 5,9 / 6,7:1 (claro); 8,3 / 8,6 / 8,1 / 6,5:1 (escuro) |
+| `--cor-erro-solida` / `--cor-ok-solida` | `#b42d21` / `#237a4b` · `#c33a2d` / `#237a4b` | confirmação perigosa, aviso rápido, régua fechada no teto | branco sobre elas 6,3 / 5,3:1 (claro); 4,8 / 4,8:1 (escuro) |
+| `--cor-inverso-fundo` | `#1d2233` / `#343a4f` | aviso rápido, balão de ajuda | texto 15,8:1 / 10,2:1 |
 
-**Modo escuro ("tinta noturna").** O botão "Modo escuro / Modo claro" fica no pé do menu lateral. Sem escolha feita, o sistema acompanha a preferência
-do computador; a escolha fica guardada no navegador. O tema é aplicado antes de a página ser desenhada (não pisca). Todas as cores dos componentes
-vêm de tokens; o tema escuro só troca os valores (`:root[data-tema="escuro"]`). Um teste automático impede cor fixa em componente e exige que toda
-cor do tema claro tenha valor no escuro.
+**Modo escuro.** O botão "Modo escuro / Modo claro" fica no fim do menu. Sem escolha feita, o sistema acompanha a preferência do computador; a escolha
+fica guardada no navegador. O tema é aplicado antes de a página ser desenhada (não pisca). Todas as cores dos componentes vêm de tokens; o tema escuro
+só troca os valores (`:root[data-tema="escuro"]`). Um teste automático impede cor fixa em componente e exige que toda cor do tema claro tenha valor no escuro.
 
-**Tipografia:** fontes do próprio Windows, sem download: **Bahnschrift** (`--fonte-titulo`: títulos, números das tabelas, carimbos, rótulos em
-maiúsculas) e **Segoe UI Variable / Segoe UI** (`--fonte`: texto). Escala: 12 (legenda), 13 (apoio), 15 (corpo), 17 (subtítulo), 21 (seção), 30
-(página). Pesos 400 / 600 / 700. Altura de linha 1,5 no texto e 1,2 nos títulos. No celular, campos e botões usam 16 px.
+**Tipografia:** Segoe UI Variable / Segoe UI, a fonte do próprio Windows (o sistema funciona sem internet). Escala: 12 (legenda), 13 (apoio), 15
+(corpo), 17 (subtítulo), 20 (seção), 28 (página). Pesos 400 / 600 / 700. Altura de linha 1,5 no texto e 1,25 nos títulos. Números com largura fixa.
+No celular, campos e botões usam 16 px.
 
-**Espaçamento:** escala de 4 px (`--esp-1` = 4 … `--esp-12` = 48). **Raios:** 6 / 10 / 16 px e pílula. **Sombras:** `--sombra-1` (folha) e
-`--sombra-2` (janela, menu suspenso, aviso rápido). **Foco:** contorno de 2 px + halo de marca-texto (`--foco`). **Alvo mínimo:** `--alvo` = 44 px
-(36 px nas partes do projeto do menu lateral). **Medidas:** `--largura-lombada` 262 px; `--largura-pagina` 1240 px; `--margem-pagina` 40 / 24 / 14 px.
+**Espaçamento:** escala de 4 px (`--esp-1` = 4 … `--esp-12` = 48). **Raios:** 6 / 10 / 14 px e pílula. **Sombras:** `--sombra-1` (cartão) e
+`--sombra-2` (janela, menu suspenso, aviso rápido, cartão sob o cursor). **Foco:** contorno de 2 px + halo (`--foco`). **Alvo mínimo:** `--alvo` = 44 px.
+**Medidas:** `--largura-pagina` 1240 px; `--topo-fixo` 61 px (altura do menu, que fica preso no alto; 0 no celular).
 
 ### 3.2 Componentes
 
@@ -124,12 +121,13 @@ maiúsculas) e **Segoe UI Variable / Segoe UI** (`--fonte`: texto). Escala: 12 (
 | Indicador | `.indicador` | Número grande + rótulo + nota |
 | Passos | `.passos` / `.passo--feito` / `--atual` | Guia do projeto e instruções numeradas |
 | Tabela | `.tabela`, `.tabela--cartoes` | Cabeçalhos com `scope`; no celular cada linha vira um cartão e cada célula mostra o nome da coluna |
-| Navegação | `.lombada` (menu lateral), `.menu`, `.subnav` (partes do projeto, dentro do menu; macro `projeto_nav` posta pelo `base.html`), macro `migalhas(...)` | Item atual marcado com `aria-current` e com a barrinha de marca-texto. Abaixo de 1100 px o menu vira uma barra no alto e as partes do projeto, uma segunda linha que rola para o lado |
+| Navegação | `.topo` + `.menu` (menu no alto, preso ao rolar), `.subnav` (abas do projeto, macro `projeto_nav`, chamada pelo `projeto_topo`), macro `migalhas(...)` | Item atual marcado com `aria-current`: no menu, fundo índigo-claro; nas abas, sublinhado índigo. As abas são só texto (cabem numa linha a 1440 px), ficam presas embaixo do menu ao rolar e, se não couberem, rolam para o lado |
 | Item anterior / seguinte | macro `vizinhos(p, pid, r)` (`_ui.html`, posta pelo `base.html` nas telas de cargo e rubrica) | "Item 3 de 8 do plano", com o anterior e o seguinte |
-| Carimbo | macro `carimbo_do_projeto(p, res, mini)`, `.carimbo--erro/alerta/ok/neutro` | A situação geral, nesta ordem: Pendente → Fora do teto → Revisar → Conferido ("Em montagem" sem plano). Animação de "batida" uma vez só; sem animação para quem pede movimento reduzido |
-| Régua do teto | macro `regua_do_teto(p, res, mini)`, `.regua` | Números do orçamento + barra com o quanto do teto o plano usa; o traço escuro é o teto; o excesso aparece hachurado em vermelho depois dele. `role="img"` com o percentual em texto |
-| Marca-texto | `.marca-texto` | Valor que vai para o plano (tabelas da tela do projeto e linha de cada item) |
-| Pasta de projeto | `.pasta`, `.pasta--nova` | Página inicial: a pasta inteira é o link (o `::after` do link cobre a pasta) |
+| Situação do projeto | macro `carimbo_do_projeto(p, res, mini)`, `.carimbo--erro/alerta/ok/neutro` | Etiqueta com bolinha: "Pendente · 3 pendências". Ordem: Pendente → Fora do teto → Revisar → Conferido ("Em montagem" sem plano) |
+| Régua do teto | macro `regua_do_teto(p, res, mini)`, `.regua` | Números do orçamento + barra com o quanto do teto o plano usa; o traço é o teto; o excesso aparece em vermelho depois dele. `role="img"` com o percentual em texto |
+| Valor no plano | `.marca-texto` | Fundo índigo-claro no valor que vai para o plano (tabelas da tela do projeto e linha de cada item) |
+| Cartão de projeto | `.pasta`, `.pasta--nova` | Página inicial: o cartão inteiro é o link (o `::after` do link cobre o cartão) |
+| Abre-e-fecha | `.detalhe`, `.detalhe--leve`, `.item-recolhivel`, `.regra-bloco`, `.suspenso` | Uma só seta, desenhada pelo CSS. Blocos: seta à direita (para baixo fechado, para cima aberto), linha inteira clicável. Linhas de lista: seta na coluna da esquerda; a linha aberta fica com fundo índigo-claro e borda índigo. Ligações de texto: texto índigo com a seta logo depois, conteúdo com uma linha à esquerda. O conteúdo aparece com um leve deslize |
 | Menu suspenso | `<details class="suspenso">` | "Outros formatos" de download; fecha com Esc ou clique fora |
 | Verificação por regra | `.regras-grupo`, `<details class="regra-bloco regra-bloco--{gravidade}">`, função `agrupar_alertas` | Um bloco por regra, com a quantidade; "Em todos:" com o texto repetido; "Selecionar os N desta regra" |
 | Atalho de teclado | `kbd.atalho` | Ctrl+S salva a tela (só onde há barra de salvar) |
@@ -388,5 +386,26 @@ visual vem dos objetos dessa mesa:
 linha que rola para o lado. Até 760 px: tudo numa coluna, tabelas viram cartões, régua com 2 números por linha. Conferido a 375, 768 e 1440 px, sem
 rolagem lateral da página.
 
-**Testes:** `tests/test_livro_razao.py` (agrupamento, menu lateral, carimbo, régua, outros formatos, item anterior/seguinte, pasta da página inicial,
-Ctrl+S, tokens novos nos dois temas).
+**Testes:** `tests/test_usabilidade.py` (agrupamento, situação, régua, outros formatos, item anterior/seguinte, página inicial, Ctrl+S, um item
+aberto por vez, paleta).
+
+## 16. Mais simples, outra paleta, menu no alto e abrir-e-fechar (30/11/2026)
+
+**Pedido:** "está muito estilizado, deixe um pouco mais simples; mude também a paleta; a navbar em cima estava melhor"; e melhorar a navegação e os
+"campos de clicar nas setas para aparecer" em todo o sistema.
+
+| O que era (28/11) | O que ficou |
+|---|---|
+| Menu lateral verde-escuro com pesponto; partes do projeto dentro dele | **Menu no alto**, branco, preso ao rolar; item aberto com fundo índigo-claro. Partes do projeto em **abas** embaixo da régua, só texto, presas embaixo do menu ao rolar |
+| Verde-livro + marca-texto amarelo, papel quadriculado | **Índigo** (`#3d46b0`) com cinzas neutros e fundo liso; amarelo só no estado "atenção" |
+| Carimbo torto, de traço duplo, com animação | **Etiqueta** com bolinha: "Pendente · 3 pendências" |
+| Bahnschrift, rótulos em maiúsculas, traço duplo nos totais, botão "tecla" | Segoe UI em tudo; rótulos normais; botões lisos |
+| Pasta com orelha na página inicial | **Cartão** simples, inteiro clicável |
+| 4 desenhos de seta (▸ à esquerda, chevron, ▸ girando, nenhum) | **Uma seta** desenhada pelo CSS, com 3 usos fixos (ver §3.2, "Abre-e-fecha") |
+| Pé do item: 4 ligações lado a lado; a que abria ia para a linha inteira e empurrava as outras | **Lista** de opções, uma por linha: cada uma abre embaixo de si mesma, nada muda de lugar |
+| Várias linhas de item abertas ao mesmo tempo viravam um rolo de formulários | **Um item aberto por vez** na lista; a página leva até ele. "Abrir todos" continua, para comparar |
+| Item mexido e recolhido: nada indicava que faltava salvar | **Ponto âmbar** ao lado do número do item até salvar |
+| Trocar de aba deixava a página onde estava | A parte escolhida começa logo abaixo das abas; a aba escondida para o lado aparece inteira |
+
+Ficaram, porque ajudam a usar: verificação agrupada por regra, item anterior/seguinte, situação e régua do teto, cartões de projeto na página
+inicial, "Outros formatos", Ctrl+S, o passo a passo da IA na própria tela e os textos corrigidos de 28/11.

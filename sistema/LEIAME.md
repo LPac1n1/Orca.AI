@@ -2,19 +2,31 @@
 
 Monta e confere a **Grade Comparativa** e o **Plano de Aplicação** de projetos sociais para o órgão que vai analisá-los. Já vem com as regras estabelecidas pela Secretaria da Justiça e Cidadania de SP (SEJC) (o levantamento está em [../FASE0_SEJC.md](../FASE0_SEJC.md)); as de qualquer outro órgão são cadastradas pela tela "Órgãos". As decisões da OSC e os testes que justificam cada regra estão em [../FASE1B_RESULTADOS.md](../FASE1B_RESULTADOS.md).
 
-## Visual novo "livro-razão" e ajustes de uso (28/11/2026) — `tests/test_livro_razao.py`, detalhes em [INTERFACE.md §15](INTERFACE.md)
+## Visual mais simples, paleta índigo, menu no alto e abrir-e-fechar (30/11/2026) — `tests/test_usabilidade.py`, detalhes em [INTERFACE.md §16](INTERFACE.md)
 
-O sistema ganhou um visual próprio, pensado para o que ele é: uma mesa de conferência de orçamento. Papel quadriculado no fundo, **menu lateral**
-verde-escuro com pesponto (a lombada de um livro-caixa), **carimbo** com a situação do projeto, **marca-texto** amarelo no valor que vai para o plano,
-**régua do teto** e o traço duplo da contabilidade nos totais. Fontes do próprio Windows (Bahnschrift e Segoe UI): continua funcionando sem internet.
-O símbolo novo é um recibo com as 3 cotações (a escolhida em verde), também na aba do navegador.
+O visual de 28/11 ficou estilizado demais. Agora: **menu de volta ao alto** (preso ao rolar), **fundo liso**, uma cor de marca (**índigo**) e as cores
+de estado; a situação do projeto numa etiqueta simples ("Pendente · 3 pendências"); fonte do Windows (Segoe UI) em tudo. Dentro de um projeto, as
+partes ficam em **abas** embaixo da régua do teto, presas no alto ao rolar.
+
+**Abrir e fechar (as setas), em todo o sistema:** uma só seta, desenhada do mesmo jeito; a linha inteira é clicável. Nas listas de itens, **um item
+aberto por vez** e a página leva até ele ("Abrir todos" continua); item mexido e ainda não salvo fica com um **ponto âmbar** ao lado do número. O pé
+de cada item virou uma **lista de opções** (Pesquisar de novo, Trocar por outra opção, Por que este produto, Opções avançadas, Excluir): cada uma
+abre embaixo de si mesma, nada muda de lugar. Trocar de aba leva ao começo da parte escolhida.
+
+Continuam de 28/11: verificação agrupada por regra, item anterior/seguinte, régua do teto, cartões de projeto na página inicial, "Outros formatos",
+Ctrl+S, o passo a passo da IA na tela da IA e os textos corrigidos.
+
+## Visual "livro-razão" e ajustes de uso (28/11/2026; o visual foi simplificado em 30/11) — detalhes em [INTERFACE.md §15](INTERFACE.md)
+
+Visual próprio de 28/11 (papel quadriculado, menu lateral, carimbo, marca-texto amarelo), simplificado em 30/11 (acima). O símbolo — um recibo com
+as 3 cotações — continua, também na aba do navegador. Os ajustes de uso desta rodada continuam valendo:
 
 | Problema encontrado | O que mudou |
 |---|---|
 | A verificação listava as pendências da diligência uma a uma (dezenas de linhas), cada uma com o mesmo parágrafo | Os pontos são **agrupados pela regra** (`app.agrupar_alertas`): a explicação aparece uma vez ("Em todos: …") e cada linha fica só com o que é dela (qual pesquisa, qual empresa). Grupo grande vem fechado; o da R18 traz o botão "Guardar de novo os comprovantes". Na tela do item, a mesma coisa: "3 × Pendência · R18" com a lista das pesquisas |
-| A barra de abas do projeto não cabia numa linha (1378 px de abas para 1125 px de tela) e sumia ao rolar | As partes do projeto foram para o **menu lateral**, logo abaixo de "Projetos", sempre à vista — também nas telas de cargo, rubrica, CNPJs, Metas e Histórico (no cargo, "Mão de obra" fica marcada) |
+| A barra de abas do projeto não cabia numa linha e sumia ao rolar | Em 30/11: abas só com texto (cabem numa linha) e presas embaixo do menu ao rolar |
 | Para conferir item por item era preciso voltar à tela do projeto a cada vez | Telas de cargo e rubrica com **item anterior / seguinte** ("Item 3 de 8 do plano") |
-| Página inicial: só uma tabela com nome e data | Uma **pasta por projeto**, inteira clicável, com o órgão, o proponente, a régua do teto, o carimbo e as pendências; botão "Novo projeto" no alto |
+| Página inicial: só uma tabela com nome e data | Um **cartão por projeto**, inteiro clicável, com o órgão, o proponente, a régua do teto, a situação e as pendências; botão "Novo projeto" no alto |
 | Três botões de baixar sempre em destaque | "Baixar tudo para a Secretaria (.zip)" + **"Outros formatos"** (planilhas, PDF, Excel de conferência) |
 | Ctrl+S abria o "Salvar página como" do navegador (o mesmo problema dos arquivos .htm do Alt + clique) | **Ctrl+S salva a tela e continua nela**; a dica aparece na barra de salvar |
 | Textos desatualizados: "a faixa do alto diz a quantidade" (o comprovante não tem mais faixa), "regras da SEJC" no guia e no rodapé de um sistema que serve a qualquer órgão, passo "Exporte o Excel" que na verdade baixa o pacote | Textos corrigidos: o comprovante é a página inteira; "regras do órgão"; passo 6 = "Baixe o pacote para a Secretaria" |

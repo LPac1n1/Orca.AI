@@ -484,7 +484,7 @@ _FICHAS = {}
 
 
 def ficha_do_projeto(x):
-    """O que a pasta do projeto mostra na página inicial: órgão, proponente, a régua do teto e o carimbo da situação. Calculado uma vez por versão
+    """O que a pasta do projeto mostra na página inicial: órgão, proponente, a régua do teto e a situação. Calculado uma vez por versão
     (e por dia, porque a validade das pesquisas conta os dias); se der erro, a pasta aparece só com o nome."""
     chave = (x['id'], x['versoes'], dt.date.today().isoformat())
     if chave not in _FICHAS:

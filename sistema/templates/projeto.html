@@ -18,7 +18,7 @@
 {# =================================================================== VISÃO GERAL #}
 <section id="visao" data-secao aria-labelledby="t-visao">
   <div class="secao__titulo"><h2 id="t-visao">O que fazer agora</h2></div>
-  <p class="secao__intro">O orçamento fica pronto em 6 passos. O passo em amarelo é o próximo; os marcados com ✓ já estão concluídos.</p>
+  <p class="secao__intro">O orçamento fica pronto em 6 passos. O passo em destaque é o próximo; os marcados com ✓ já estão concluídos.</p>
   {% set n_feitos = guia|selectattr('feito')|list|length %}
   <div class="linha" style="margin-bottom: var(--esp-4)">
     <div class="trilha-resumo" style="margin: 0; flex: 1 1 240px" aria-hidden="true">{% for x in guia %}<span class="{{ 'feito' if x.feito else ('atual' if x.atual else '') }}"></span>{% endfor %}</div>
