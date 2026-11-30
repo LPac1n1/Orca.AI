@@ -2,6 +2,21 @@
 
 Monta e confere a **Grade Comparativa** e o **Plano de Aplicação** de projetos sociais para o órgão que vai analisá-los. Já vem com as regras estabelecidas pela Secretaria da Justiça e Cidadania de SP (SEJC) (o levantamento está em [../FASE0_SEJC.md](../FASE0_SEJC.md)); as de qualquer outro órgão são cadastradas pela tela "Órgãos". As decisões da OSC e os testes que justificam cada regra estão em [../FASE1B_RESULTADOS.md](../FASE1B_RESULTADOS.md).
 
+## Todos os comprovantes num PDF só, para o SP Sem Papel (30/11/2026) — `orcamento/pdf_unico.py`, `tests/test_pdf_unico.py`
+
+Botão **"Todos os comprovantes num PDF só (SP Sem Papel)"** no passo "Baixe o pacote para a Secretaria" (com o limite por arquivo, 10 MB de saída) e em
+"Outros formatos". Roda como tarefa (de segundos a um minuto) e, no fim, o botão "Baixar o PDF".
+
+| Ponto | Como ficou |
+|---|---|
+| Limite | O SP Sem Papel aceita até **10 MB por documento** (manuais do programa: "suporta o peso de até 10 MB"; "a documentação digitalizada não pode ultrapassar 10 MB"). Cada parte fica abaixo de 94% do limite escolhido |
+| Ordem | A do pacote .zip: cargo por cargo, item por item, as 3 pesquisas; cada pesquisa com a página do anúncio e, logo depois, o comprovante de CNPJ da empresa |
+| Peso | Só as fotos e figuras de dentro das páginas são recomprimidas (JPEG, 96 dpi no tamanho em que aparecem), as fontes ficam só com as letras usadas e o que se repete (o comprovante de CNPJ de uma empresa usada em várias pesquisas) é guardado uma vez. As páginas continuam **inteiras e com o texto** — nada vira imagem, nada é cortado, nada é escrito por cima (exigência da diligência de 26/11/2026). A troca é feita imagem por imagem: a `rewrite_images` do PyMuPDF foi descartada porque reescreve o conteúdo das páginas e perdia os fundos (padrões) de 69 comprovantes; com a troca própria, centenas de comprovantes de teste ficaram com o mesmo desenho e cerca de 3,5 vezes menores |
+| Não coube | O menor número de partes, de tamanhos parecidos, cada uma conferida pelo tamanho de verdade, **sem separar as pesquisas de um item** (só um item que sozinho passa do limite se divide). As partes vão num .zip com um LEIA-ME; no SP Sem Papel, cada parte entra como um documento, na ordem. Ex.: um projeto grande, com perto de 90 MB de comprovantes, saiu em 2 partes de 7 e 9 MB |
+| Navegação | Cada arquivo começa com um **sumário** (item, pesquisa, empresa, CNPJ e página; descrição sem marca) e tem **marcadores** (item → produto → pesquisa) |
+| Aviso | A tarefa lista o que ficou de fora (pesquisa sem PDF) e o que entrou sem o comprovante de CNPJ |
+| Arquivo | Fica em `%LOCALAPPDATA%\OrcamentoOSC\downloads` (só o último de cada projeto) |
+
 ## Aviso de sistema atualizado com ele aberto (30/11/2026) — `tests/test_usabilidade.py`
 
 As telas se atualizam sozinhas, mas o código (as rotas novas) só passa a valer depois de reabrir o `iniciar.bat`. Com o sistema aberto durante a
@@ -473,7 +488,7 @@ Os dados ficam em `sistema/dados/`, com cópia na nuvem pelo OneDrive. Base da R
 - Item sem nenhum produto igual em 3 lojas, nem parecido, nem da categoria da rubrica: fica com pendência para a sua decisão.
 
 ## Testes
-`python -m pytest -q tests`: 294 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
+`python -m pytest -q tests`: 298 testes (os da 0.5 em `tests/test_v05.py` e `tests/test_catho_empresa.py`), entre eles:
 - o caso real do Parecer 8;
 - os casos-armadilha de identidade de produto;
 - o título exato das vagas;

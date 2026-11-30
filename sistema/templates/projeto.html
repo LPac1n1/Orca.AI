@@ -68,6 +68,12 @@ Se a loja mostrar outro preço hoje, vale o preço novo, e a grade, o plano e o 
           <a class="btn {{ 'btn--primario' if x.atual else 'btn--secundario' }}" href="/p/{{ pid }}/pacote">{{ icone('baixar') }}Baixar tudo para a Secretaria (.zip)</a>
           <a class="btn btn--secundario" href="/p/{{ pid }}/planilhas">{{ icone('baixar') }}Só as planilhas (.xlsx)</a>
           <a class="btn btn--texto" href="/p/{{ pid }}/exportar">Excel de conferência (com memória de cálculo e verificação)</a>
+          <form method="post" action="/p/{{ pid }}/comprovantes-pdf" class="pdf-unico">
+            <button class="btn btn--secundario" data-aguarde="Começando…">{{ icone('pdf') }}Todos os comprovantes num PDF só (SP Sem Papel)</button>
+            <label class="pdf-unico__limite" for="c-limite-pdf">até <input class="campo__controle" id="c-limite-pdf" name="limite" value="10" inputmode="numeric"
+              data-mascara="inteiro" data-min="1" data-max="200" autocomplete="off"> MB por arquivo</label>
+            {{ ajuda('PDF único', 'O SP Sem Papel aceita até 10 MB por documento. O sistema comprime as fotos de dentro das páginas (as páginas continuam inteiras e com o texto, sem nada por cima) e, se mesmo assim não couber, divide em partes, sem separar as pesquisas de um item. Cada arquivo começa com um sumário.') }}
+          </form>
           {% if res.erros %}<span class="texto-apoio">Ainda há {{ res.erros }} pendência(s): o Excel é gerado, mas elas aparecem na aba de alertas.</span>{% endif %}
         {% endif %}
         </div>

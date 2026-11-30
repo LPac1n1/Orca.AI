@@ -23,6 +23,8 @@
           <a href="/p/{{ pid }}/planilhas">Só as planilhas (.xlsx)<small class="texto-apoio">Plano de Aplicação, cronogramas e Comparativo de Preço</small></a>
           <a href="/p/{{ pid }}/planilhas-pdf">Planilhas em PDF<small class="texto-apoio">As mesmas planilhas, prontas para imprimir. Leva alguns segundos.</small></a>
           <a href="/p/{{ pid }}/exportar">Excel de conferência<small class="texto-apoio">Com a memória de cálculo e a verificação</small></a>
+          <form method="post" action="/p/{{ pid }}/comprovantes-pdf"><button class="suspenso__acao" data-aguarde="Começando…">Todos os comprovantes num PDF só
+            <small class="texto-apoio">Para o SP Sem Papel: até 10 MB por arquivo; se não couber, sai em partes</small></button></form>
         </div>
       </details>
     </div>

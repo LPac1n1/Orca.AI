@@ -29,7 +29,7 @@
   <div class="aviso aviso--ok" id="concluida" role="status" hidden>{{ icone('certo') }}<div class="aviso__corpo"><b>Tarefa concluída.</b> <span id="concluida-texto"></span></div></div>
 
   <div class="linha" style="margin-top: var(--esp-4)">
-    <a id="resultado" class="btn btn--primario" href="#" hidden>{{ icone('seta') }}Ver o resultado</a>
+    <a id="resultado" class="btn btn--primario" href="#" hidden>{{ icone('seta') }}<span id="resultado-texto">Ver o resultado</span></a>
     <button type="button" id="cancelar" class="btn btn--perigo" {% if t.cancelar %}disabled data-desabilitado{% endif %}>{{ 'Cancelando…' if t.cancelar else 'Cancelar a tarefa' }}</button>
     <p class="texto-apoio" id="cancelando" {% if not t.cancelar %}hidden{% endif %}>Cancelamento pedido: a tarefa para assim que terminar a etapa atual (pode levar alguns segundos).</p>
   </div>
@@ -41,6 +41,7 @@
   <div class="cartao cartao--plano"><ul class="lista-simples lista-simples--avisos" id="avisos"></ul></div>
 </section>
 
+{% if t.tipo != 'comprovantes_pdf' %}{# juntar os comprovantes não consulta sites #}
 <section class="secao" aria-labelledby="t-fontes">
   <div class="secao__titulo"><h2 id="t-fontes">Sites consultados</h2></div>
   <p class="secao__intro">Cada loja ou plataforma de vagas que a tarefa está usando, com o que já foi feito e o que falhou.</p>
@@ -51,6 +52,7 @@
     </table>
   </div>
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}
 
@@ -90,12 +92,12 @@
         celula(tr, selo(s[0], s[1]), 'Situação'); celula(tr, f.feitas == null ? '—' : f.feitas, 'Concluídas', 'n'); celula(tr, f.falhas == null ? '—' : f.falhas, 'Falhas', 'n');
         celula(tr, f.detalhe || '', 'Detalhe', 'texto-apoio'); linhas.push(tr);
       });
-      if (!linhas.length) {
+      if (!linhas.length && corpo) {
         var vazio = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 5; td.className = 'texto-apoio';
         td.textContent = t.estado === 'rodando' || t.estado === 'na fila' ? 'Os sites aparecem aqui assim que a tarefa começa a consultá-los.' : 'Esta tarefa não consultou sites.';
         vazio.appendChild(td); linhas.push(vazio);
       }
-      corpo.replaceChildren.apply(corpo, linhas);
+      if (corpo) { corpo.replaceChildren.apply(corpo, linhas); }          /* tarefa que não consulta sites: o quadro não existe */
 
       var av = el('avisos'), itens = (t.avisos || []).map(function (a) { var li = document.createElement('li'); li.textContent = a; return li; });
       if (av.children.length !== itens.length) { av.replaceChildren.apply(av, itens); }
@@ -115,6 +117,7 @@
         }
         if (t.resultado && t.resultado.ir_para) {
           var b = el('resultado'); b.href = t.resultado.ir_para; b.hidden = false;
+          if (t.resultado.rotulo) { el('resultado-texto').textContent = t.resultado.rotulo; }
           if (t.estado === 'concluída' && !itens.length) { setTimeout(function () { location.href = t.resultado.ir_para; }, 1500); }
         }
         return;

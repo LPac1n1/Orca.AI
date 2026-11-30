@@ -206,6 +206,14 @@ code { font-family: var(--fonte-mono); font-size: .9em; background: var(--cor-su
 .suspenso__lista a { display: grid; gap: 2px; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-p); color: var(--cor-texto); text-decoration: none; font-weight: var(--peso-medio); }
 .suspenso__lista a small { font-weight: var(--peso-normal); }
 .suspenso__lista a:hover { background: var(--cor-superficie-2); color: var(--cor-texto); }
+.suspenso__lista form { margin: 0; }
+.suspenso__acao { display: grid; gap: 2px; width: 100%; padding: var(--esp-2) var(--esp-3); border: 0; border-radius: var(--raio-p); background: transparent; color: var(--cor-texto);
+                  font: inherit; font-weight: var(--peso-medio); text-align: left; cursor: pointer; }
+.suspenso__acao small { font-weight: var(--peso-normal); }
+.suspenso__acao:hover { background: var(--cor-superficie-2); }
+.pdf-unico { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); flex: 1 1 100%; }
+.pdf-unico__limite { display: inline-flex; align-items: center; gap: var(--esp-2); font-size: var(--texto-sm); color: var(--cor-texto-suave); }
+.pdf-unico__limite .campo__controle { width: 4.5rem; text-align: right; }
 
 /* ---------------------------------------------------------------- 6. CAMPOS */
 .campo { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }

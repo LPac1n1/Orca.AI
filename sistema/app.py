@@ -1051,6 +1051,51 @@ def comprovantes_refazer(pid: int):
     return RedirectResponse(f'/tarefa/{tid}', status_code=303)
 
 
+@app.post('/p/{pid}/comprovantes-pdf')
+def comprovantes_pdf(pid: int, limite: str = Form('10')):
+    """Todos os comprovantes num PDF só, para o SP Sem Papel (até 10 MB por documento): se não couber, sai em partes (orcamento/pdf_unico.py).
+    Leva de alguns segundos a um minuto: roda como tarefa, e o arquivo fica para baixar no fim."""
+    lim = max(1, min(200, inteiro(limite, 10)))
+
+    def rodar(ctx):
+        from orcamento import pdf_unico
+        p, _ = db.carregar(pid)
+        res = pdf_unico.montar(p, pid, lim, ctx, orgao=orgaos.do_projeto(p).nome)
+        pasta = os.path.join(db.PASTA_LOCAL, 'downloads')
+        if os.path.isdir(pasta):                     # só o último arquivo de cada projeto fica guardado
+            for n in os.listdir(pasta):
+                if n.startswith(f'{pid}_'):
+                    try:
+                        os.remove(os.path.join(pasta, n))
+                    except OSError:
+                        pass
+        caminho, nome = pdf_unico.gravar(res, pasta, f'{pid}_{ctx.id}')
+        partes = res['partes']
+        linhas = pdf_unico.descrever(res, lim)
+        if len(partes) == 1 and not (res['sem_pdf'] or res['sem_cnpj'] or res['grande_demais']):
+            ctx.progresso(100, f"Pronto: {linhas[0][len('O arquivo: '):]}")     # tudo certo num arquivo só: o download começa sozinho
+        else:
+            ctx.progresso(100, f'Pronto: {len(partes)} partes' if len(partes) > 1 else 'Pronto')
+            for x in linhas:
+                ctx.aviso(x)
+        return dict(ir_para=f'/p/{pid}/comprovantes-pdf/{ctx.id}', arquivo=os.path.basename(caminho), nome=nome,
+                    rotulo='Baixar o PDF' if len(partes) == 1 else f'Baixar as {len(partes)} partes (.zip)')
+    tid = tarefas.iniciar('comprovantes_pdf', 'Juntar os comprovantes num PDF só', rodar, pid)
+    return RedirectResponse(f'/tarefa/{tid}', status_code=303)
+
+
+@app.get('/p/{pid}/comprovantes-pdf/{tid}')
+def comprovantes_pdf_baixar(pid: int, tid: int):
+    t = tarefas.ler(tid)
+    r = (t or {}).get('resultado') or {}
+    caminho = os.path.join(db.PASTA_LOCAL, 'downloads', os.path.basename(r.get('arquivo') or '')) if r.get('arquivo') else None
+    if not t or t.get('projeto_id') != pid or not caminho or not os.path.isfile(caminho):
+        return HTMLResponse('O arquivo não está mais guardado (só o último de cada projeto fica). Monte de novo na tela do projeto: '
+                            f'<a href="/p/{pid}#visao">voltar ao projeto</a>.', status_code=404)
+    return FileResponse(caminho, filename=r.get('nome') or os.path.basename(caminho),
+                        media_type='application/pdf' if caminho.endswith('.pdf') else 'application/zip')
+
+
 @app.post('/p/{pid}/rh/{item}/vagas')
 def vagas_iniciar(pid: int, item: int):
     p, _ = db.carregar(pid)
